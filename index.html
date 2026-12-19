@@ -138,6 +138,31 @@ body.nav #fabs{display:none}
 .empty{padding:28px 18px;color:var(--sub);font-weight:700}
 #logClear{margin:18px;height:52px;width:calc(100% - 36px);border:2px solid var(--bad);color:var(--bad);font-weight:700}
 
+#dash{position:fixed;inset:0;z-index:1500;background:var(--bg);color:var(--ink);display:none;flex-direction:column;padding:calc(10px + var(--st)) 0 0}
+#dash.on{display:flex}
+#dash .dTop{display:flex;justify-content:space-between;padding:0 20px;font-weight:700;color:var(--sub);font-size:17px}
+#dash .dSpeed{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:6px 0 0}
+#dash .dSpeed b{font-size:min(44vw,210px);line-height:.95;letter-spacing:-6px}
+#dash .dSpeed span{font-size:24px;font-weight:700;color:var(--sub)}
+#dash .dState{text-align:center;font-weight:900;font-size:22px;color:var(--bad);min-height:28px}
+#dash .dGrid{display:grid;grid-template-columns:1fr 1fr;border-top:6px solid var(--ink);flex:1;min-height:0}
+#dash .dGrid>div{padding:12px 18px;border-bottom:2px solid var(--ink);display:flex;flex-direction:column;justify-content:center}
+#dash .dGrid>div:nth-child(odd){border-right:2px solid var(--ink)}
+#dash .dGrid small{font-size:15px;font-weight:700;color:var(--sub)}
+#dash .dGrid .num{font-size:min(11vw,52px);line-height:1.05}
+#dash .dGrid .num span{font-size:18px;letter-spacing:0}
+#dash .dSplit{padding:10px 18px;font-weight:700;font-size:17px;color:var(--acc);min-height:44px}
+#dash .dBtns{display:flex;border-top:6px solid var(--ink);padding-bottom:var(--sb)}
+#dash .dBtns button{flex:1;height:64px;font-weight:700;font-size:18px;border-right:2px solid var(--ink)}
+#dash .dBtns button:last-child{border-right:0;background:var(--ink);color:var(--inv)}
+#pick{position:fixed;inset:0;z-index:3400;background:rgba(0,0,0,.6);display:none;align-items:flex-end}
+#pick.on{display:flex}
+#pick .box{width:100%;background:var(--bg);border-top:6px solid var(--ink);padding-bottom:var(--sb)}
+#pick h2{font-size:24px;font-weight:900;padding:18px 18px 10px}
+#pick .opt{display:block;width:100%;text-align:left;padding:16px 18px;border-top:2px solid var(--ink)}
+#pick .opt b{display:block;font-size:21px;font-weight:900}
+#pick .opt span{color:var(--sub);font-weight:700;font-size:14px}
+#pick .opt.last{box-shadow:inset 6px 0 0 var(--acc)}
 #geoHelp{position:fixed;inset:0;z-index:3500;background:rgba(0,0,0,.6);display:none;align-items:flex-end}
 #geoHelp.on{display:flex}
 #geoHelp .box{width:100%;background:var(--bg);border-top:6px solid var(--ink);padding-bottom:var(--sb)}
@@ -213,6 +238,7 @@ body.nav #fabs{display:none}
 
 <div id="sheet">
   <button id="grip"><span id="gTitle">오늘 0km</span><i id="gHint">출발지와 도착지를 정하세요</i></button>
+  <div class="chips" id="riders"></div>
   <div id="idle">
     <div id="loopIdle" hidden>
       <h3>거리로 코스 만들기 — 출발지에서 돌아오는 순환 코스</h3>
@@ -269,10 +295,34 @@ body.nav #fabs{display:none}
     </div>
   </div>
   <div id="navBtns">
+    <button id="bDash" hidden>계기판</button>
     <button id="nTheme">다크로 전환</button>
     <button id="bBlack">절전 화면</button>
     <button id="stop">종료</button>
   </div>
+</div>
+
+<div id="dash">
+  <div class="dTop"><span id="dkClock">--:--</span><span id="dkGps">GPS 찾는 중</span></div>
+  <div class="dSpeed"><b class="num" id="dkSpd">0</b><span>km/h</span></div>
+  <div class="dState" id="dkState"></div>
+  <div class="dGrid">
+    <div><small>거리</small><div class="num" id="dkDist">0</div></div>
+    <div><small>주행 시간</small><div class="num" id="dkTime">0:00</div></div>
+    <div><small>평균 속도</small><div class="num" id="dkAvg">-</div></div>
+    <div><small>최고 속도</small><div class="num" id="dkMax">-</div></div>
+    <div><small>오르막</small><div class="num" id="dkUp">0</div></div>
+    <div><small>이번 1km</small><div class="num" id="dkKm">-</div></div>
+  </div>
+  <div class="dSplit" id="dkSplit"></div>
+  <div class="dBtns"><button id="dkMap">지도 보기</button><button id="dkPause">일시정지</button><button id="dkStop">종료</button></div>
+</div>
+
+<div id="pick" role="dialog" aria-modal="true">
+  <div class="box"><h2>어떤 화면으로 기록할까요?</h2>
+  <button class="opt" data-v="dash"><b>계기판</b><span>속도·거리·시간을 큰 숫자로. 지도를 안 그려서 배터리가 덜 닳아요</span></button>
+  <button class="opt" data-v="map"><b>지도</b><span>지나온 길을 지도에 그리면서 기록</span></button>
+  <div class="acts"><button id="pickClose">취소</button></div></div>
 </div>
 
 <div id="black">
@@ -342,7 +392,38 @@ const S = {
   loop: null, loopV: 0, loopRev: false,
   wps: [], wpD: [], reroute: null
 };
-const PROFILES = [['trekking','일반'],['fastbike','빠른 길'],['safety','자전거도로 우선'],['shortest','최단 거리']];
+// 타는 사람: road = 일반(차도·자전거도로), kid = 어린이·노약자(인도 가능)
+const RIDERS = [['road','일반 · 차도로'],['kid','어린이·노약자 · 인도 가능']];
+// 경로 성향: 같은 규칙에서 스위치만 바꿈
+const PROFILES = [['normal','기본'],['safe','자전거도로 우선'],['flat','오르막 피하기'],['fast','빠른 길']];
+if(!PROFILES.some(x => x[0] === S.profile)) S.profile = 'normal';
+S.rider = store.get('rider', 'road');
+const BRF = {}, profCache = {};
+function styleText(t, st){
+  const sw = (a, b) => { if(t.indexOf(a) >= 0) t = t.replace(a, b); };
+  if(st === 'safe') sw('assign   avoid_unsafe             = false', 'assign   avoid_unsafe             = true');
+  if(st === 'flat'){ sw('assign uphillcost         = 0 ', 'assign uphillcost         = 80 '); sw('assign uphillcutoff       = 1.5', 'assign uphillcutoff       = 3'); }
+  if(st === 'fast'){ sw('assign   consider_elevation       = true', 'assign   consider_elevation       = false'); sw('                  else 90', '                  else 40'); }
+  return t;
+}
+// 규칙 파일(profiles/*.brf)을 BRouter 서버에 올리고 받은 이름을 20분 동안 재사용
+async function profileId(){
+  const key = S.rider + '-' + S.profile, c = profCache[key];
+  if(c && Date.now() - c.t < 20 * 60000) return c.id;
+  if(!BRF[S.rider]){
+    const r = await fetch('profiles/' + S.rider + '.brf', {cache:'no-cache'});
+    if(!r.ok) throw new Error('profile file');
+    BRF[S.rider] = await r.text();
+  }
+  const r = await fetch('https://brouter.de/brouter/profile', {method:'POST', body:styleText(BRF[S.rider], S.profile)});
+  const j = await r.json();
+  if(!j || !j.profileid) throw new Error(j && j.error || 'upload');
+  profCache[key] = {id:j.profileid, t:Date.now()};
+  return j.profileid;
+}
+// 올리기에 실패했을 때 쓸 서버 기본 규칙
+const fallbackProfile = () => ({normal:'trekking', safe:'safety', flat:'trekking', fast:'fastbike'})[S.profile] || 'trekking';
+let fbWarned = false;
 
 /* ---------- 표시 형식 ---------- */
 const fmtDist = m => m >= 1000 ? (m/1000).toFixed(m >= 10000 ? 0 : 1) + 'km' : Math.round(m/10)*10 + 'm';
@@ -657,10 +738,22 @@ async function calcRoute(fit){
   const id = ++rq;
   $('gHint').textContent = S.mode === 'loop' ? '코스 만드는 중' : '경로 찾는 중';
   const wps = waypoints();
-  const url = `https://brouter.de/brouter?lonlats=${wps.map(p => p.lng.toFixed(6) + ',' + p.lat.toFixed(6)).join('|')}&profile=${S.profile}&alternativeidx=${S.mode === 'nav' && !S.reroute ? S.alt : 0}&format=geojson`;
+  let prof, custom = true;
+  try{ prof = await profileId(); }
+  catch(e){
+    prof = fallbackProfile(); custom = false;
+    if(!fbWarned){ fbWarned = true; toast(S.rider === 'kid' ? '인도 허용 규칙을 못 불러와서 기본 규칙(인도는 끌고 가는 길)로 찾았어요' : '차도 규칙을 못 불러와서 서버 기본 규칙으로 찾았어요', 4000); }
+  }
+  if(id !== rq) return false;
+  const url = `https://brouter.de/brouter?lonlats=${wps.map(p => p.lng.toFixed(6) + ',' + p.lat.toFixed(6)).join('|')}&profile=${prof}&alternativeidx=${S.mode === 'nav' && !S.reroute ? S.alt : 0}&format=geojson`;
   try{
     const res = await fetch(url), txt = await res.text();
     if(id !== rq) return false;
+    if(custom && (!res.ok || txt[0] !== '{') && !calcRoute.retried){
+      // 서버에서 올린 규칙이 지워졌을 수 있음 → 다시 올려서 한 번 더
+      delete profCache[S.rider + '-' + S.profile]; calcRoute.retried = true;
+      const ok = await calcRoute(fit); calcRoute.retried = false; return ok;
+    }
     if(!res.ok || txt[0] !== '{') throw 0;
     const route = parseRoute(JSON.parse(txt));
     // 거리 코스: 실제 길이가 목표와 20% 넘게 다르면 반경을 고쳐서 한 번 더
@@ -1139,6 +1232,15 @@ $('fPoi').onclick = async () => {
 
 /* ---------- 시트 ---------- */
 $('grip').onclick = () => { $('sheet').classList.toggle('open'); if($('sheet').classList.contains('open')) requestAnimationFrame(() => drawElev()); };
+$('riders').innerHTML = RIDERS.map(p => `<button class="chip" data-r="${p[0]}">${p[1]}</button>`).join('');
+const paintRiders = () => document.querySelectorAll('#riders .chip').forEach(c => c.classList.toggle('on', c.dataset.r === S.rider));
+paintRiders();
+$('riders').onclick = e => {
+  const b = e.target.closest('[data-r]'); if(!b || b.dataset.r === S.rider) return;
+  S.rider = b.dataset.r; store.set('rider', S.rider); paintRiders(); S.alt = 0; S.reroute = null;
+  toast(S.rider === 'kid' ? '인도·보행로도 쓰고 큰 도로는 피해요' : '차도·자전거도로로만 찾아요. 인도는 끌고 가는 길로 봐요', 2800);
+  if(ready()) calcRoute(true);
+};
 $('profiles').innerHTML = PROFILES.map(p => `<button class="chip" data-p="${p[0]}">${p[1]}</button>`).join('');
 const paintProfiles = () => document.querySelectorAll('#profiles .chip').forEach(c => c.classList.toggle('on', c.dataset.p === S.profile));
 paintProfiles();
@@ -1268,13 +1370,15 @@ document.addEventListener('visibilitychange', () => {
   } else { S.nav.hidden = Date.now(); LOG.save(); }
 });
 
-function startRide(free){
-  geoRetry = () => startRide(free);
+function startRide(free, dash){
+  geoRetry = () => startRide(free, dash);
   if(!navigator.geolocation || !window.isSecureContext){ geoHelp(null); return; }
   S.nav = {free, idx:0, next:0, said:{}, off:0, lastRe:0, lastPan:0, userPan:0, black:false, last:null, kmh:0, maxKmh:0,
     ride:0, move:0, up:0, lastAlt:null, t0:Date.now(), saveT:Date.now(), track:[], hd:null, hidden:false,
     nextKm:1000, kmMove:0, splits:[], laps:0};
   trail.setLatLngs([]).addTo(map); map.removeLayer(past);
+  $('bDash').hidden = !free; $('dkPause').textContent = '일시정지'; $('dkClock').textContent = clock(new Date());
+  S.nav.dash = !!dash; $('dash').classList.toggle('on', !!dash);
   document.body.classList.add('nav');
   $('n1L').textContent = free ? '이번 주행' : '남은 거리';
   $('n2L').textContent = free ? '주행 시간' : '도착';
@@ -1306,7 +1410,37 @@ function prefetchRoute(){
   for(let k = 0; k < 3; k++) worker();
 }
 $('go').onclick = () => { if(!S.route) return; prefetchRoute(); startRide(false); };
-$('free').onclick = () => startRide(true);
+$('free').onclick = () => {
+  const last = store.get('freeView', 'dash');
+  document.querySelectorAll('#pick .opt').forEach(o => o.classList.toggle('last', o.dataset.v === last));
+  $('pick').classList.add('on');
+};
+$('pick').onclick = e => {
+  const o = e.target.closest('.opt');
+  if(o){ store.set('freeView', o.dataset.v); $('pick').classList.remove('on'); startRide(true, o.dataset.v === 'dash'); }
+  else if(e.target.id === 'pickClose' || e.target.id === 'pick') $('pick').classList.remove('on');
+};
+function setDash(on){
+  if(!S.nav) return;
+  S.nav.dash = on; $('dash').classList.toggle('on', on);
+  if(!on){ map.invalidateSize(); trail.setLatLngs(S.nav.track.map(q => [q[0], q[1]])); if(S.nav.lastP){ mk.me.setLatLng(S.nav.lastP).addTo(map); follow(S.nav.lastP, true); } }
+  paint();
+}
+$('dkMap').onclick = () => setDash(false);
+$('bDash').onclick = () => setDash(true);
+$('dkPause').onclick = () => {
+  const n = S.nav; if(!n) return;
+  n.paused = !n.paused; n.last = null;
+  $('dkPause').textContent = n.paused ? '다시 시작' : '일시정지';
+  toast(n.paused ? '기록을 멈췄어요' : '다시 기록해요'); paint();
+};
+function armStop(b, label){
+  if(b.dataset.armed){ delete b.dataset.armed; b.textContent = label; stopRide(); return; }
+  b.dataset.armed = 1; b.textContent = '한 번 더';
+  setTimeout(() => { delete b.dataset.armed; b.textContent = label; }, 2500);
+}
+$('dkStop').onclick = () => armStop($('dkStop'), '종료');
+setInterval(() => { if(S.nav && S.nav.dash) $('dkClock').textContent = clock(new Date()); }, 15000);
 
 function trackGpx(t, name){
   const pts = t.map(p => `<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}">${p[2] != null ? `<ele>${p[2].toFixed(1)}</ele>` : ''}<time>${new Date(p[3]).toISOString()}</time></trkpt>`).join('\n');
@@ -1354,7 +1488,7 @@ function stopRide(){
   const n = S.nav;
   navigator.geolocation.clearWatch(n.watch);
   S.nav = null; S.reroute = null; LOG.save();
-  document.body.classList.remove('nav'); $('black').classList.remove('on');
+  document.body.classList.remove('nav'); $('black').classList.remove('on'); $('dash').classList.remove('on');
   if(wake){ wake.release().catch(() => {}); wake = null; }
   if('speechSynthesis' in window) speechSynthesis.cancel();
   map.invalidateSize();
@@ -1378,12 +1512,7 @@ function stopRide(){
   if(n.ride >= 20) $('done').classList.add('on'); else toast('주행을 끝냈어요', 2500);
 }
 $('dClose').onclick = () => $('done').classList.remove('on');
-$('stop').onclick = () => {
-  const b = $('stop');
-  if(b.dataset.armed){ delete b.dataset.armed; b.textContent = '종료'; stopRide(); return; }
-  b.dataset.armed = 1; b.textContent = '한 번 더';
-  setTimeout(() => { delete b.dataset.armed; b.textContent = '종료'; }, 2500);
-};
+$('stop').onclick = () => armStop($('stop'), '종료');
 $('bBlack').onclick = () => { if(!S.nav) return; S.nav.black = true; $('black').classList.add('on'); paint(); };
 let lastTap = 0;
 $('black').addEventListener('click', () => {
@@ -1411,8 +1540,10 @@ function onFix(pos){
   const n = S.nav; if(!n) return;
   const co = pos.coords, p = [co.latitude, co.longitude], acc = co.accuracy || 30, now = pos.timestamp || Date.now();
 
-  // 기록: 정확도 좋은 위치만, 튀는 값은 버림
-  if(acc <= 30){
+  n.acc = acc;
+  // 기록: 정확도 좋은 위치만, 튀는 값은 버림 (일시정지 중엔 안 셈)
+  if(n.paused){ n.kmh = co.speed != null && !isNaN(co.speed) ? co.speed * 3.6 : 0; }
+  else if(acc <= 30){
     if(n.last){
       const d = dist(n.last.p, p), dt = (now - n.last.t) / 1000;
       if(dt > 0 && d >= 3){
@@ -1425,7 +1556,7 @@ function onFix(pos){
           if(acc <= 20 && n.kmh < 70) n.maxKmh = Math.max(n.maxKmh, n.kmh);
           if(d >= 5) n.hd = bearing(n.last.p, p);
           n.track.push([p[0], p[1], co.altitude != null ? co.altitude : null, now]);
-          if(!n.black) trail.addLatLng(p);
+          if(!n.black && !n.dash) trail.addLatLng(p);
           // 1km 구간 기록
           if(n.ride >= n.nextKm){
             const sp = n.move - n.kmMove; n.kmMove = n.move; n.splits.push(sp);
@@ -1448,7 +1579,7 @@ function onFix(pos){
   if(!n.free && S.route) guide(p, acc);
   n.lastP = p;
   paint();
-  if(!n.black){
+  if(!n.black && !n.dash){
     mk.me.setLatLng(p).addTo(map); setHeading(n.hd);
     follow(p);
   }
@@ -1546,6 +1677,20 @@ function paint(){
     meta = `남은 ${fmtDist(remain)} · ${eta} 도착 · ${kmh}km/h`;
   }
   $('n3').innerHTML = kmh + '<span> km/h</span>';
+  if(n.dash){
+    $('dkSpd').textContent = kmh;
+    $('dkDist').innerHTML = distHTML(n.ride);
+    $('dkTime').textContent = fmtClock(n.move);
+    $('dkAvg').innerHTML = n.move > 30 ? avg.toFixed(1) + '<span> km/h</span>' : '-';
+    $('dkMax').innerHTML = n.maxKmh ? Math.round(n.maxKmh) + '<span> km/h</span>' : '-';
+    $('dkUp').innerHTML = Math.round(n.up) + '<span> m</span>';
+    const kmLeft = n.nextKm - n.ride, kmT = n.move - n.kmMove;
+    $('dkKm').innerHTML = `${fmtClock(kmT)}<span> · ${Math.round(kmLeft)}m 남음</span>`;
+    $('dkSplit').textContent = n.splitMsg ? '지난 ' + n.splitMsg : '1km마다 구간 기록이 여기 떠요';
+    $('dkGps').textContent = n.acc ? `GPS ±${Math.round(n.acc)}m` : 'GPS 찾는 중';
+    $('dkState').textContent = n.paused ? '일시정지' : (n.acc > 30 ? 'GPS가 약해서 거리를 안 세는 중' : '');
+  }
+  if(n.paused){ $('bText').textContent = $('blText').textContent = '일시정지'; }
   $('blMeta').textContent = (then ? then + '\n' : '') + meta;
 }
 }
