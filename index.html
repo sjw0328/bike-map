@@ -1564,22 +1564,22 @@ async function dashGeo(p){
       if(S.nav && (city || gu || dong) && (!n.area || n.area.key !== key)){
         const first = !n.area;
         n.area = {key, city, gu, dong, logo:null};
-        const logo = await areaLogo(gu ? city + ' ' + gu : city, p);
+        const logo = await areaLogo(city, p); // 로고는 시 단위
         if(S.nav && n.area && n.area.key === key){ n.area.logo = logo; showArea(n.area, !first); }
       }
     }catch(e){}
     n.arBusy = false;
   }
 }
-// 구(없으면 시)의 위키데이터 상징 이미지. 한 번 찾은 건 기억
+// 시의 위키데이터 상징 이미지. 한 번 찾은 건 기억
 async function areaLogo(name, p){
   if(!name) return null;
-  const memo = store.get('logos', {});
+  const memo = store.get('cityLogos', {});
   if(name in memo) return memo[name];
   let url = null;
   try{
     await new Promise(r => setTimeout(r, 1100)); // Nominatim 1초 1회 규칙
-    const r = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=${name.split(' ').length > 1 ? 12 : 10}&extratags=1&accept-language=ko&lat=${p[0].toFixed(5)}&lon=${p[1].toFixed(5)}`)).json();
+    const r = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&extratags=1&accept-language=ko&lat=${p[0].toFixed(5)}&lon=${p[1].toFixed(5)}`)).json();
     const q = r && r.extratags && r.extratags.wikidata;
     if(q){
       const j = await (await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${q}&props=claims&format=json&origin=*`)).json();
@@ -1590,7 +1590,7 @@ async function areaLogo(name, p){
       }
     }
   }catch(e){ return null; }
-  memo[name] = url; store.set('logos', memo);
+  memo[name] = url; store.set('cityLogos', memo);
   return url;
 }
 let popT;
