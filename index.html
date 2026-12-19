@@ -1574,6 +1574,11 @@ async function dashGeo(p){
 // 시의 위키데이터 상징 이미지. 한 번 찾은 건 기억
 async function areaLogo(name, p){
   if(!name) return null;
+  // 1순위: 저장소 logos 폴더에 직접 넣은 파일 (예: logos/고양시.png)
+  for(const ext of ['png', 'svg', 'jpg', 'webp']){
+    const u = 'logos/' + encodeURIComponent(name) + '.' + ext;
+    try{ const r = await fetch(u, {method:'HEAD'}); if(r.ok) return u; }catch(e){}
+  }
   const memo = store.get('cityLogos', {});
   if(name in memo) return memo[name];
   let url = null, failed = false;
