@@ -1543,7 +1543,7 @@ document.addEventListener('visibilitychange', () => {
   if(!S.nav) return;
   if(document.visibilityState === 'visible'){
     lockScreen();
-    if(S.nav.hidden && Date.now() - S.nav.hidden > 20000) toast('화면이 꺼진 동안은 거리 기록이 빠졌을 수 있어요', 3500);
+    if(!window.Native && S.nav.hidden && Date.now() - S.nav.hidden > 20000) toast('화면이 꺼진 동안은 거리 기록이 빠졌을 수 있어요', 3500);
     S.nav.hidden = false;
   } else { S.nav.hidden = Date.now(); LOG.save(); }
 });
