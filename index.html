@@ -170,6 +170,7 @@ body.nav #fabs{display:none}
 #dash .dGrid small{font-size:15px;font-weight:700;color:var(--sub)}
 #dash .dGrid .num{font-size:min(11vw,52px);line-height:1.05}
 #dash .dGrid .num span{font-size:18px;letter-spacing:0}
+#dash .dGrid .num span.sub{display:block;font-size:15px;color:var(--sub);margin-top:2px}
 #dash .dSplit{padding:10px 18px;font-weight:700;font-size:17px;color:var(--acc);min-height:44px}
 #dash .dBtns{display:flex;border-top:6px solid var(--ink);padding-bottom:var(--sb)}
 #dash .dBtns button{flex:1;height:64px;font-weight:700;font-size:18px;border-right:2px solid var(--ink)}
@@ -188,7 +189,11 @@ body.nav #fabs{display:none}
 #geoHelp h2{font-size:24px;font-weight:900;padding:18px 18px 6px}
 #geoHelp p{padding:0 18px 10px;font-weight:700;color:var(--bad)}
 #geoHelp ol{padding:0 18px 16px 40px;font-weight:700;line-height:1.6}
-#toast{position:fixed;left:12px;right:12px;bottom:calc(84px + var(--sb));z-index:4000;background:var(--ink);color:var(--inv);padding:12px 16px;font-weight:700;display:none;text-align:center}
+#rideBtn{position:fixed;left:12px;right:12px;bottom:calc(76px + var(--sb));z-index:999;height:64px;display:flex;align-items:center;justify-content:center;gap:12px;background:#0a63ff;color:#fff;font-size:21px;font-weight:900;border:2px solid var(--ink)}
+#rideBtn svg{width:30px;height:30px}
+#rideBtn:active{background:#0047c2}
+body.hasRoute #rideBtn,body.nav #rideBtn{display:none}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(152px + var(--sb));z-index:4000;background:var(--ink);color:var(--inv);padding:12px 16px;font-weight:700;display:none;text-align:center}
 #toast.on{display:block}
 .me{position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;background:var(--acc);border:4px solid var(--bg);box-shadow:0 0 0 2px var(--ink)}
 .meR{position:relative;width:20px;height:20px}
@@ -252,6 +257,8 @@ body.nav #fabs{display:none}
   <button class="sq" id="fLog" aria-label="주행 기록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></button>
 </div>
 
+<button id="rideBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5l4-8h5l4 8M9.5 8.5l3 8M14.5 5h2.5"/></svg>라이딩 시작</button>
+
 <div id="sheet">
   <button id="grip"><span id="gTitle">오늘 0km</span><i id="gHint">출발지와 도착지를 정하세요</i></button>
   <div id="idle">
@@ -260,7 +267,7 @@ body.nav #fabs{display:none}
       <div class="chips" id="dists"></div>
       <p class="hint">위 "코스" 칸에 호수공원 같은 장소를 검색하면 그 둘레를 한 바퀴 도는 코스를 만들어요. 지도를 탭해서 "여기 한 바퀴"를 골라도 돼요.</p>
     </div>
-    <div class="acts"><button class="p" id="free">목적지 없이 기록만 하며 타기</button><button id="gpxLoad">GPX 코스</button></div>
+    <div class="acts"><button id="gpxLoad">GPX 코스 불러오기</button></div>
     <input type="file" id="gpxIn" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
   </div>
   <div id="detail" hidden>
@@ -362,7 +369,7 @@ body.nav #fabs{display:none}
     <p class="sec">안내</p>
     <button class="tg" id="fVoice"><span>음성 안내<small>이어폰 쓸 때</small></span></button>
     <button class="tg" id="fVib">회전 전 진동</button>
-    <p class="sec">목적지 없이 기록할 때 화면</p>
+    <p class="sec">"라이딩 시작"을 눌렀을 때 화면</p>
     <div class="opts" id="freeOpt"></div>
   <p class="note" style="border-top:0">경로 BRouter · 지도 © OpenStreetMap 기여자, CyclOSM · 날씨 Open-Meteo. 공개 데이터라 실제 도로 사정과 다를 수 있어요. 주행 중에는 실제 표지판과 교통 상황을 우선하세요. 웹앱 특성상 화면이 꺼지거나 다른 앱으로 넘어가면 위치 추적이 멈출 수 있어서, 안내 중에는 화면을 켜 두고 "절전 화면"을 쓰는 걸 권해요. 주행 기록은 이 기기의 브라우저에만 저장돼요.</p>
   </div>
@@ -807,6 +814,7 @@ async function calcRoute(fit){
     if(S.alt > 0 && S.mode === 'nav'){ toast('더 찾을 다른 길이 없어요'); S.alt = 0; return calcRoute(fit); }
     $('gHint').textContent = S.mode === 'loop' ? '코스를 못 만들었어요. "다른 길"이나 다른 거리를 눌러 보세요' : '경로를 못 찾았어요. 지점을 도로 가까이로 옮겨 보세요';
     $('detail').hidden = true; $('idle').hidden = false;
+    if(!S.nav){ S.route = null; [segs, casing].forEach(l => map.removeLayer(l)); syncRide(); }
     return false;
   }
 }
@@ -899,8 +907,9 @@ function findTurns(c, cum, kind){
 }
 
 const rideSec = r => r.len / (S.speed / 3.6) + r.up * 6;
+const syncRide = () => document.body.classList.toggle('hasRoute', !!S.route);
 function renderSummary(){
-  const r = S.route;
+  const r = S.route; syncRide();
   $('idle').hidden = true; $('detail').hidden = false;
   $('gHint').textContent = '자세히 보기';
   const sec = rideSec(r);
@@ -1157,7 +1166,7 @@ $('modes').onclick = e => {
   S.mode = b.dataset.m; store.set('mode', S.mode); courseId++;
   S.end = S.loop = S.route = S.reroute = null;
   [mk.e, segs, casing, cursor].forEach(l => map.removeLayer(l));
-  $('qE').value = ''; $('detail').hidden = true; $('idle').hidden = false;
+  $('qE').value = ''; $('detail').hidden = true; $('idle').hidden = false; syncRide();
   applyMode();
   if(S.mode === 'loop') $('sheet').classList.add('open');
 };
@@ -1296,7 +1305,7 @@ $('clear').onclick = () => {
   S.start = S.end = S.route = S.loop = S.reroute = null;
   [mk.s, mk.e, segs, casing, cursor].forEach(l => map.removeLayer(l));
   $('qS').value = $('qE').value = ''; $('detail').hidden = true; $('idle').hidden = false;
-  $('gHint').textContent = '출발지와 도착지를 정하세요'; $('sheet').classList.remove('open');
+  $('gHint').textContent = '출발지와 도착지를 정하세요'; $('sheet').classList.remove('open'); syncRide();
 };
 $('gpx').onclick = () => {
   const r = S.route; if(!r) return;
@@ -1386,10 +1395,10 @@ function renderLog(){
   }; }
 }
 S.vib = store.get('vib', true);
-const FREEOPT = [['ask','매번 묻기'],['dash','계기판'],['map','지도']];
+const FREEOPT = [['dash','계기판 (기본)'],['map','지도'],['ask','매번 묻기']];
 function paintSettings(){
   $('fVib').classList.toggle('on', S.vib);
-  const f = store.get('freeMode', 'ask');
+  const f = store.get('freeMode', 'dash');
   $('freeOpt').innerHTML = FREEOPT.map(o => `<button data-f="${o[0]}" class="${o[0] === f ? 'on' : ''}">${o[1]}</button>`).join('');
 }
 $('freeOpt').onclick = e => { const b = e.target.closest('[data-f]'); if(!b) return; store.set('freeMode', b.dataset.f); paintSettings(); };
@@ -1459,8 +1468,8 @@ function prefetchRoute(){
   for(let k = 0; k < 3; k++) worker();
 }
 $('go').onclick = () => { if(!S.route) return; prefetchRoute(); startRide(false); };
-$('free').onclick = () => {
-  const fm = store.get('freeMode', 'ask');
+$('rideBtn').onclick = () => {
+  const fm = store.get('freeMode', 'dash');
   if(fm !== 'ask'){ startRide(true, fm === 'dash'); return; }
   const last = store.get('freeView', 'dash');
   document.querySelectorAll('#pick .opt').forEach(o => o.classList.toggle('last', o.dataset.v === last));
@@ -1736,7 +1745,7 @@ function paint(){
     $('dkMax').innerHTML = n.maxKmh ? Math.round(n.maxKmh) + '<span> km/h</span>' : '-';
     $('dkUp').innerHTML = Math.round(n.up) + '<span> m</span>';
     const kmLeft = n.nextKm - n.ride, kmT = n.move - n.kmMove;
-    $('dkKm').innerHTML = `${fmtClock(kmT)}<span> · ${Math.round(kmLeft)}m 남음</span>`;
+    $('dkKm').innerHTML = `${fmtClock(kmT)}<span class="sub">${Math.round(kmLeft)}m 남음</span>`;
     $('dkSplit').textContent = n.splitMsg ? '지난 ' + n.splitMsg : '1km마다 구간 기록이 여기 떠요';
     $('dkGps').textContent = n.acc ? `GPS ±${Math.round(n.acc)}m` : 'GPS 찾는 중';
     $('dkState').textContent = n.paused ? '일시정지' : (n.acc > 30 ? 'GPS가 약해서 거리를 안 세는 중' : '');
