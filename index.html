@@ -170,6 +170,35 @@ body.nav #fabs{display:none}
 #dash .dGrid small{font-size:15px;font-weight:700;color:var(--sub)}
 #dash .dGrid .num{font-size:min(11vw,52px);line-height:1.05}
 #dash .dGrid .num span{font-size:18px;letter-spacing:0}
+#dash .horseCell{position:relative;overflow:hidden;padding:0!important;justify-content:flex-end!important}
+#dash .horse{width:78%;max-width:170px;align-self:center;margin-bottom:14px;color:var(--ink)}
+#dash .horse .f{opacity:0}
+#dash .horseCell.stop .horse .s{opacity:1}
+#dash .horseCell:not(.stop) .horse .f1{animation:hf1 var(--d,.4s) infinite step-end}
+#dash .horseCell:not(.stop) .horse .f2{animation:hf2 var(--d,.4s) infinite step-end}
+#dash .horseCell:not(.stop) .horse .f3{animation:hf3 var(--d,.4s) infinite step-end}
+#dash .horseCell:not(.stop) .horse .f4{animation:hf4 var(--d,.4s) infinite step-end}
+#dash .horseCell:not(.stop) .horse .hb{animation:hbob var(--d,.4s) infinite ease-in-out}
+@keyframes hf1{0%{opacity:1}25%{opacity:0}100%{opacity:0}}
+@keyframes hf2{0%{opacity:0}25%{opacity:1}50%{opacity:0}100%{opacity:0}}
+@keyframes hf3{0%{opacity:0}50%{opacity:1}75%{opacity:0}100%{opacity:0}}
+@keyframes hf4{0%{opacity:0}75%{opacity:1}100%{opacity:1}}
+@keyframes hbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+#dash .ground{position:absolute;left:0;right:0;bottom:12px;height:3px;background:repeating-linear-gradient(90deg,var(--sub) 0 18px,transparent 18px 34px)}
+#dash .horseCell:not(.stop) .ground{animation:gmove var(--g,.4s) infinite linear}
+@keyframes gmove{from{background-position:0 0}to{background-position:-34px 0}}
+#dash .limit{position:absolute;left:10px;top:10px;width:52px;height:52px;border-radius:50%;background:#fff;border:6px solid #e0161c;display:grid;place-items:center;z-index:2}
+#dash .limit[hidden],#dash .areaPop img[hidden]{display:none}
+#dash .limit b{color:#000;font-family:var(--num);font-size:21px;letter-spacing:-1px}
+#dash .limit.over{animation:lim .6s infinite step-end}
+@keyframes lim{0%{background:#fff}50%{background:#ffd400}}
+#dash .areaLine{position:absolute;right:10px;top:10px;max-width:58%;text-align:right;font-size:13px;font-weight:700;color:var(--sub);display:flex;align-items:center;gap:6px;justify-content:flex-end}
+#dash .areaLine img{width:22px;height:22px;object-fit:contain;background:#fff;border-radius:3px}
+#dash .areaPop{position:absolute;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;gap:10px;padding:8px;z-index:3;text-align:left}
+#dash .areaPop.on{display:flex}
+#dash .areaPop img{width:56px;height:56px;object-fit:contain;background:#fff;border-radius:6px;padding:3px}
+#dash .areaPop b{display:block;font-size:21px;font-weight:900;line-height:1.15}
+#dash .areaPop small{display:block;font-size:13px;font-weight:700;color:var(--acc)}
 #dash .dGrid .num span.sub{display:block;font-size:15px;color:var(--sub);margin-top:2px}
 #dash .dSplit{padding:10px 18px;font-weight:700;font-size:17px;color:var(--acc);min-height:44px}
 #dash .dBtns{display:flex;border-top:6px solid var(--ink);padding-bottom:var(--sb)}
@@ -331,8 +360,23 @@ body.hasRoute #rideBtn,body.nav #rideBtn{display:none}
     <div><small>주행 시간</small><div class="num" id="dkTime">0:00</div></div>
     <div><small>평균 속도</small><div class="num" id="dkAvg">-</div></div>
     <div><small>최고 속도</small><div class="num" id="dkMax">-</div></div>
-    <div><small>오르막</small><div class="num" id="dkUp">0</div></div>
-    <div><small>이번 1km</small><div class="num" id="dkKm">-</div></div>
+    <div><small>고도</small><div class="num" id="dkAlt">-</div></div>
+    <div class="horseCell stop" id="dkHorse">
+      <div class="limit" id="dkLimit" hidden><b id="dkLimitV"></b></div>
+      <svg class="horse" viewBox="0 0 120 80" aria-hidden="true">
+        <g class="hb" fill="currentColor"><path d="M28 36 Q30 27 44 27 L74 27 Q82 27 86 31 L91 17 Q94 10 102 10 L112 17 Q115 21 110 23 L101 23 L95 40 Q91 50 78 50 L42 50 Q26 50 28 36 Z"/><path d="M93 13 L86 25 L89 26 L97 12 Z"/></g>
+        <path class="hb" d="M30 33 Q16 32 10 46" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+        <g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+          <g class="f s"><path d="M79 48 L80 61 L81 74"/><path d="M73 48 L73 61 L73 74"/><path d="M40 48 L39 61 L39 74"/><path d="M34 48 L33 61 L32 74"/></g>
+          <g class="f f1"><path d="M79 48 L90 60 L100 69"/><path d="M73 48 L85 62 L93 72"/><path d="M40 48 L28 60 L18 69"/><path d="M34 48 L22 62 L12 70"/></g>
+          <g class="f f2"><path d="M79 48 L88 56 L98 57"/><path d="M73 48 L75 62 L71 74"/><path d="M40 48 L32 62 L26 74"/><path d="M34 48 L26 60 L14 63"/></g>
+          <g class="f f3"><path d="M79 48 L73 62 L81 66"/><path d="M73 48 L69 62 L65 74"/><path d="M40 48 L46 62 L42 74"/><path d="M34 48 L41 60 L49 65"/></g>
+          <g class="f f4"><path d="M79 48 L81 62 L87 74"/><path d="M73 48 L63 58 L69 66"/><path d="M40 48 L36 62 L38 74"/><path d="M34 48 L46 58 L52 64"/></g>
+        </g></svg>
+      <div class="ground"></div>
+      <div class="areaLine" id="dkArea"></div>
+      <div class="areaPop" id="dkPop"><img id="dkPopImg" alt="" hidden><div><b id="dkPopName"></b><small id="dkPopSub"></small></div></div>
+    </div>
   </div>
   <div class="dSplit" id="dkSplit"></div>
   <div class="dBtns"><button id="dkMap">지도 보기</button><button id="dkPause">일시정지</button><button id="dkStop">종료</button></div>
@@ -1437,6 +1481,7 @@ function startRide(free, dash){
   trail.setLatLngs([]).addTo(map); map.removeLayer(past);
   $('bDash').hidden = !free; $('dkPause').textContent = '일시정지'; $('dkClock').textContent = clock(new Date());
   S.nav.dash = !!dash; $('dash').classList.toggle('on', !!dash);
+  $('dkPop').classList.remove('on'); $('dkArea').innerHTML = ''; $('dkLimit').hidden = true; $('dkAlt').textContent = '-';
   document.body.classList.add('nav');
   $('n1L').textContent = free ? '이번 주행' : '남은 거리';
   $('n2L').textContent = free ? '주행 시간' : '도착';
@@ -1483,10 +1528,84 @@ $('pick').onclick = e => {
 function setDash(on){
   if(!S.nav) return;
   S.nav.dash = on; $('dash').classList.toggle('on', on);
+  if(on && S.nav.lastP) dashGeo(S.nav.lastP);
   if(!on){ map.invalidateSize(); trail.setLatLngs(S.nav.track.map(q => [q[0], q[1]])); if(S.nav.lastP){ mk.me.setLatLng(S.nav.lastP).addTo(map); follow(S.nav.lastP, true); } }
   paint();
 }
 $('dkMap').onclick = () => setDash(false);
+
+/* 계기판용: 지형 고도, 도로 제한속도, 지금 있는 구·동 (계기판 켜져 있을 때만, 간격 두고 조회) */
+async function dashGeo(p){
+  const n = S.nav; if(!n) return;
+  const now = Date.now(), P = p[0].toFixed(5) + ',' + p[1].toFixed(5);
+  if(!n.elBusy && (!n.elP || dist(n.elP, p) > 120 || now - n.elT > 90000)){
+    n.elBusy = true; n.elP = p; n.elT = now;
+    try{ const j = await (await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${p[0].toFixed(5)}&longitude=${p[1].toFixed(5)}`)).json(); if(j && j.elevation && j.elevation[0] != null){ n.dem = j.elevation[0]; paint(); } }catch(e){}
+    n.elBusy = false;
+  }
+  if(!n.spBusy && (!n.spP || dist(n.spP, p) > 80) && now - (n.spT || 0) > 15000){
+    n.spBusy = true; n.spP = p; n.spT = now;
+    try{
+      const els = await overpass(`[out:json][timeout:10];way(around:15,${P})[highway][maxspeed];out tags;`);
+      const v = els.map(e => parseInt(e.tags.maxspeed, 10)).filter(x => x > 0 && x < 130);
+      n.limit = v.length ? Math.min(...v) : null; paint();
+    }catch(e){}
+    n.spBusy = false;
+  }
+  if(!n.arBusy && (!n.arP || dist(n.arP, p) > 250) && now - (n.arT || 0) > 30000){
+    n.arBusy = true; n.arP = p; n.arT = now;
+    try{
+      const r = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&addressdetails=1&accept-language=ko&lat=${p[0].toFixed(5)}&lon=${p[1].toFixed(5)}`)).json();
+      const a = (r && r.address) || {};
+      const city = a.city || a.town || a.county || a.province || '';
+      const gu = a.city_district || a.borough || a.district || '';
+      const dong = a.quarter || a.suburb || a.neighbourhood || a.village || '';
+      const key = city + '|' + gu + '|' + dong;
+      if(S.nav && (city || gu || dong) && (!n.area || n.area.key !== key)){
+        const first = !n.area;
+        n.area = {key, city, gu, dong, logo:null};
+        const logo = await areaLogo(gu ? city + ' ' + gu : city, p);
+        if(S.nav && n.area && n.area.key === key){ n.area.logo = logo; showArea(n.area, !first); }
+      }
+    }catch(e){}
+    n.arBusy = false;
+  }
+}
+// 구(없으면 시)의 위키데이터 상징 이미지. 한 번 찾은 건 기억
+async function areaLogo(name, p){
+  if(!name) return null;
+  const memo = store.get('logos', {});
+  if(name in memo) return memo[name];
+  let url = null;
+  try{
+    await new Promise(r => setTimeout(r, 1100)); // Nominatim 1초 1회 규칙
+    const r = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=${name.split(' ').length > 1 ? 12 : 10}&extratags=1&accept-language=ko&lat=${p[0].toFixed(5)}&lon=${p[1].toFixed(5)}`)).json();
+    const q = r && r.extratags && r.extratags.wikidata;
+    if(q){
+      const j = await (await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${q}&props=claims&format=json&origin=*`)).json();
+      const c = j.entities[q].claims || {};
+      for(const prop of ['P154', 'P94', 'P158']){
+        const v = c[prop] && c[prop][0] && c[prop][0].mainsnak.datavalue;
+        if(v && v.value){ url = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(v.value) + '?width=128'; break; }
+      }
+    }
+  }catch(e){ return null; }
+  memo[name] = url; store.set('logos', memo);
+  return url;
+}
+let popT;
+function showArea(ar, entered){
+  const name = ar.dong || ar.gu || ar.city, sub = [ar.city, ar.dong ? ar.gu : ''].filter(Boolean).join(' ');
+  $('dkArea').innerHTML = (ar.logo ? `<img src="${esc(ar.logo)}" alt="" onerror="this.remove()">` : '') + `<span>${esc(name)}</span>`;
+  if(!entered) return;
+  const img = $('dkPopImg');
+  img.hidden = !ar.logo; if(ar.logo){ img.src = ar.logo; img.onerror = () => { img.hidden = true; }; }
+  $('dkPopName').textContent = name;
+  $('dkPopSub').textContent = (sub ? sub + ' · ' : '') + '진입';
+  $('dkPop').classList.add('on');
+  clearTimeout(popT); popT = setTimeout(() => $('dkPop').classList.remove('on'), 7000);
+  if(S.vib && navigator.vibrate) navigator.vibrate(40);
+}
 $('bDash').onclick = () => setDash(true);
 $('dkPause').onclick = () => {
   const n = S.nav; if(!n) return;
@@ -1601,6 +1720,8 @@ function onFix(pos){
   const co = pos.coords, p = [co.latitude, co.longitude], acc = co.accuracy || 30, now = pos.timestamp || Date.now();
 
   n.acc = acc;
+  if(co.altitude != null && !isNaN(co.altitude)) n.gpsAlt = co.altitude - (p[0] > 33 && p[0] < 39 && p[1] > 124 && p[1] < 132 ? 25 : 0);
+  if(n.dash) dashGeo(p);
   // 기록: 정확도 좋은 위치만, 튀는 값은 버림 (일시정지 중엔 안 셈)
   if(n.paused){ n.kmh = co.speed != null && !isNaN(co.speed) ? co.speed * 3.6 : 0; }
   else if(acc <= 30){
@@ -1743,9 +1864,20 @@ function paint(){
     $('dkTime').textContent = fmtClock(n.move);
     $('dkAvg').innerHTML = n.move > 30 ? avg.toFixed(1) + '<span> km/h</span>' : '-';
     $('dkMax').innerHTML = n.maxKmh ? Math.round(n.maxKmh) + '<span> km/h</span>' : '-';
-    $('dkUp').innerHTML = Math.round(n.up) + '<span> m</span>';
-    const kmLeft = n.nextKm - n.ride, kmT = n.move - n.kmMove;
-    $('dkKm').innerHTML = `${fmtClock(kmT)}<span class="sub">${Math.round(kmLeft)}m 남음</span>`;
+    const alt = n.dem != null ? n.dem : (n.gpsAlt != null ? n.gpsAlt : null);
+    $('dkAlt').innerHTML = alt != null ? Math.round(alt) + '<span> m</span>' : '-';
+    // 말: 속도에 따라 다리 움직임 빠르기
+    const hc = $('dkHorse'), moving = !n.paused && kmh >= 2;
+    hc.classList.toggle('stop', !moving);
+    if(moving){
+      const d = Math.max(0.17, Math.min(1.1, 6 / (kmh + 3)));
+      const key = d.toFixed(2);
+      if(hc.dataset.d !== key){ hc.dataset.d = key; hc.style.setProperty('--d', key + 's'); hc.style.setProperty('--g', (d * 0.9).toFixed(2) + 's'); }
+    }
+    // 제한속도 표지판
+    const lim = $('dkLimit');
+    lim.hidden = !n.limit;
+    if(n.limit){ $('dkLimitV').textContent = n.limit; lim.classList.toggle('over', kmh > n.limit); }
     $('dkSplit').textContent = n.splitMsg ? '지난 ' + n.splitMsg : '1km마다 구간 기록이 여기 떠요';
     $('dkGps').textContent = n.acc ? `GPS ±${Math.round(n.acc)}m` : 'GPS 찾는 중';
     $('dkState').textContent = n.paused ? '일시정지' : (n.acc > 30 ? 'GPS가 약해서 거리를 안 세는 중' : '');
