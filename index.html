@@ -190,7 +190,6 @@ body.nav #fabs{display:none}
 #fall p{font-size:16px;font-weight:700;color:#bbb}
 #fall button,#fall a{display:block;width:100%;padding:20px;font-size:22px;font-weight:900;border:3px solid #fff;color:#fff;text-decoration:none}
 #fall #fOk{background:#fff;color:#000}
-#fall a.red{background:#e0161c;border-color:#e0161c}
 #fall .help[hidden]{display:none}
 #dash .dGrid .st{position:relative;--c:var(--sub)}
 #dash .dGrid .st::before{content:'';position:absolute;left:0;top:16px;bottom:16px;width:5px;border-radius:0 3px 3px 0;background:var(--c)}
@@ -446,7 +445,7 @@ body.hasRoute #rideBtn,body.nav #rideBtn{display:none}
     <button class="tg" id="fVoice"><span>음성 안내<small>이어폰 쓸 때</small></span></button>
     <button class="tg" id="fVib">회전 전 진동</button>
     <p class="sec">안전</p>
-    <button class="tg" id="fFall"><span>낙차 감지<small>큰 충격 뒤 멈추면 30초 뒤 도움 화면</small></span></button>
+    <button class="tg" id="fFall"><span>낙차 감지<small>큰 충격 뒤 멈추면 30초 뒤 경고음과 위치 문자 버튼</small></span></button>
     <button class="tg" id="fLock"><span>달리는 중 조작 잠금<small>시속 10km 이상이면 버튼을 잠가요</small></span></button>
     <button class="opt1" id="fGuard" style="display:block;width:100%;text-align:left;padding:14px 18px;font-weight:700;font-size:17px">보호자 연락처<small id="fGuardV" style="display:block;font-size:13px;color:var(--sub)">없음</small></button>
     <p class="sec">"라이딩 시작"을 눌렀을 때 화면</p>
@@ -490,8 +489,7 @@ body.hasRoute #rideBtn,body.nav #rideBtn{display:none}
   <p id="fMsg">괜찮으면 아래 버튼을 눌러주세요</p>
   <button id="fOk">괜찮아요</button>
   <div class="help" id="fHelp" hidden>
-    <a class="red" href="tel:119">119 전화</a>
-    <a id="fSms" href="#" style="margin-top:12px">위치 문자 보내기</a>
+    <a id="fSms" href="#">위치 문자 보내기</a>
   </div>
 </div>
 <div id="toast" role="status"></div>
