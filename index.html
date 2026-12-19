@@ -170,6 +170,13 @@ body.nav #fabs{display:none}
 #dash .dGrid small{font-size:15px;font-weight:700;color:var(--sub)}
 #dash .dGrid .num{font-size:min(11vw,52px);line-height:1.05}
 #dash .dGrid .num span{font-size:18px;letter-spacing:0}
+#dash .dGrid .st{position:relative;--c:var(--sub)}
+#dash .dGrid .st::before{content:'';position:absolute;left:0;top:16px;bottom:16px;width:5px;border-radius:0 3px 3px 0;background:var(--c)}
+#dash .dGrid .st small{display:flex;align-items:center;gap:7px;color:var(--c)}
+#dash .dGrid .st .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#dash .dGrid .st .num span{color:var(--c)}
+#dash .st.dist{--c:#0a8f4e}#dash .st.time{--c:#b7791f}#dash .st.avg{--c:#0057d9}#dash .st.max{--c:#c4161c}#dash .st.alt{--c:#6b46c1}
+body.dark #dash .st.dist{--c:#3ddc84}body.dark #dash .st.time{--c:#ffc53d}body.dark #dash .st.avg{--c:#4da3ff}body.dark #dash .st.max{--c:#ff5c5c}body.dark #dash .st.alt{--c:#b18cff}
 #dash .horseCell{position:relative;overflow:hidden;padding:0!important;justify-content:flex-end!important}
 #dash .horse{width:78%;max-width:170px;align-self:center;margin-bottom:14px;color:var(--ink)}
 #dash .horse .f{opacity:0}
@@ -356,11 +363,11 @@ body.hasRoute #rideBtn,body.nav #rideBtn{display:none}
   <div class="dSpeed"><b class="num" id="dkSpd">0</b><span>km/h</span></div>
   <div class="dState" id="dkState"></div>
   <div class="dGrid">
-    <div><small>거리</small><div class="num" id="dkDist">0</div></div>
-    <div><small>주행 시간</small><div class="num" id="dkTime">0:00</div></div>
-    <div><small>평균 속도</small><div class="num" id="dkAvg">-</div></div>
-    <div><small>최고 속도</small><div class="num" id="dkMax">-</div></div>
-    <div><small>고도</small><div class="num" id="dkAlt">-</div></div>
+    <div class="st dist"><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>거리</small><div class="num" id="dkDist">0</div></div>
+    <div class="st time"><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>주행 시간</small><div class="num" id="dkTime">0:00</div></div>
+    <div class="st avg"><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-5"/></svg>평균 속도</small><div class="num" id="dkAvg">-</div></div>
+    <div class="st max"><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>최고 속도</small><div class="num" id="dkMax">-</div></div>
+    <div class="st alt"><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 9 8l4 6 3-4 6 10z"/></svg>고도</small><div class="num" id="dkAlt">-</div></div>
     <div class="horseCell stop" id="dkHorse">
       <div class="limit" id="dkLimit" hidden><b id="dkLimitV"></b></div>
       <svg class="horse" viewBox="0 0 120 80" aria-hidden="true">
