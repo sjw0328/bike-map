@@ -1562,10 +1562,10 @@ async function dashGeo(p){
       const dong = a.quarter || a.suburb || a.neighbourhood || a.village || '';
       const key = city + '|' + gu + '|' + dong;
       if(S.nav && (city || gu || dong) && (!n.area || n.area.key !== key)){
-        const first = !n.area;
+        const first = !n.area, cityChanged = !first && n.area.city !== city;
         n.area = {key, city, gu, dong, logo:null};
         const logo = await areaLogo(city, p); // 로고는 시 단위
-        if(S.nav && n.area && n.area.key === key){ n.area.logo = logo; showArea(n.area, !first); }
+        if(S.nav && n.area && n.area.key === key){ n.area.logo = logo; showArea(n.area, !first, cityChanged); }
       }
     }catch(e){}
     n.arBusy = false;
@@ -1579,7 +1579,8 @@ async function areaLogo(name, p){
   let url = null;
   try{
     await new Promise(r => setTimeout(r, 1100)); // Nominatim 1초 1회 규칙
-    const r = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&extratags=1&accept-language=ko&lat=${p[0].toFixed(5)}&lon=${p[1].toFixed(5)}`)).json();
+    // 한국은 zoom 8이 시 단위 (10은 동이 나옴)
+    const r = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=8&extratags=1&accept-language=ko&lat=${p[0].toFixed(5)}&lon=${p[1].toFixed(5)}`)).json();
     const q = r && r.extratags && r.extratags.wikidata;
     if(q){
       const j = await (await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${q}&props=claims&format=json&origin=*`)).json();
@@ -1594,13 +1595,16 @@ async function areaLogo(name, p){
   return url;
 }
 let popT;
-function showArea(ar, entered){
-  const name = ar.dong || ar.gu || ar.city, sub = [ar.city, ar.dong ? ar.gu : ''].filter(Boolean).join(' ');
+function showArea(ar, entered, cityChanged){
+  // 시가 바뀌면 시 이름을 크게, 같은 시 안에서는 동 이름을 크게
+  const big = cityChanged && ar.city ? ar.city : (ar.dong || ar.gu || ar.city);
+  const sub = cityChanged ? [ar.gu, ar.dong].filter(Boolean).join(' ') : [ar.city, ar.dong ? ar.gu : ''].filter(Boolean).join(' ');
+  const name = ar.dong || ar.gu || ar.city;
   $('dkArea').innerHTML = (ar.logo ? `<img src="${esc(ar.logo)}" alt="" onerror="this.remove()">` : '') + `<span>${esc(name)}</span>`;
   if(!entered) return;
   const img = $('dkPopImg');
   img.hidden = !ar.logo; if(ar.logo){ img.src = ar.logo; img.onerror = () => { img.hidden = true; }; }
-  $('dkPopName').textContent = name;
+  $('dkPopName').textContent = big;
   $('dkPopSub').textContent = (sub ? sub + ' · ' : '') + '진입';
   $('dkPop').classList.add('on');
   clearTimeout(popT); popT = setTimeout(() => $('dkPop').classList.remove('on'), 7000);
