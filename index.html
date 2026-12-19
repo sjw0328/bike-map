@@ -170,6 +170,28 @@ body.nav #fabs{display:none}
 #dash .dGrid small{font-size:15px;font-weight:700;color:var(--sub)}
 #dash .dGrid .num{font-size:min(11vw,52px);line-height:1.05}
 #dash .dGrid .num span{font-size:18px;letter-spacing:0}
+#dash .dGrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr 1fr .5fr .5fr}
+#dash .horseCell{grid-row:span 2}
+#dash .dGrid .st.alt{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:6px 14px 6px 18px}
+#dash .dGrid .st.safe{padding:6px 14px 6px 18px;gap:2px}
+#dash .dGrid .st small{white-space:nowrap}
+#dash .dGrid .st.alt .num{font-size:min(9vw,40px)}
+#dash .dGrid .st.alt::before,#dash .dGrid .st.safe::before{top:10px;bottom:10px}
+#dash .st.safe{--c:#c2410c}body.dark #dash .st.safe{--c:#ff9f43}
+#dash .st.safe .sv{min-width:0}
+#dash .st.safe .sv b{display:block;font-size:min(4.6vw,19px);font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dash .st.safe .sv span{display:block;font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dash .st.safe.warn{--c:#e0161c}body.dark #dash .st.safe.warn{--c:#ff4d4d}
+#dash .st.safe.warn .sv b{color:var(--c)}
+#fall{position:fixed;inset:0;z-index:4000;background:#000;color:#fff;display:none;flex-direction:column;justify-content:center;gap:14px;padding:24px;text-align:center}
+#fall.on{display:flex}
+#fall h2{font-size:30px;font-weight:900}
+#fall .cnt{font-family:var(--num);font-size:110px;line-height:1;color:#ff4d4d}
+#fall p{font-size:16px;font-weight:700;color:#bbb}
+#fall button,#fall a{display:block;width:100%;padding:20px;font-size:22px;font-weight:900;border:3px solid #fff;color:#fff;text-decoration:none}
+#fall #fOk{background:#fff;color:#000}
+#fall a.red{background:#e0161c;border-color:#e0161c}
+#fall .help[hidden]{display:none}
 #dash .dGrid .st{position:relative;--c:var(--sub)}
 #dash .dGrid .st::before{content:'';position:absolute;left:0;top:16px;bottom:16px;width:5px;border-radius:0 3px 3px 0;background:var(--c)}
 #dash .dGrid .st small{display:flex;align-items:center;gap:7px;color:var(--c)}
@@ -386,6 +408,7 @@ body.hasRoute #rideBtn,body.nav #rideBtn{display:none}
       <div class="areaLine" id="dkArea"></div>
       <div class="areaPop" id="dkPop"><img id="dkPopImg" alt="" hidden><div><b id="dkPopName"></b><small id="dkPopSub"></small></div></div>
     </div>
+    <div class="st safe" id="dkSafeCell"><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/></svg>안전</small><div class="sv"><b id="dkSafe">-</b><span id="dkSafeSub"></span></div></div>
   </div>
   <div class="dSplit" id="dkSplit"></div>
   <div class="dBtns"><button id="dkMap">지도 보기</button><button id="dkPause">일시정지</button><button id="dkStop">종료</button></div>
@@ -422,6 +445,10 @@ body.hasRoute #rideBtn,body.nav #rideBtn{display:none}
     <p class="sec">안내</p>
     <button class="tg" id="fVoice"><span>음성 안내<small>이어폰 쓸 때</small></span></button>
     <button class="tg" id="fVib">회전 전 진동</button>
+    <p class="sec">안전</p>
+    <button class="tg" id="fFall"><span>낙차 감지<small>큰 충격 뒤 멈추면 30초 뒤 도움 화면</small></span></button>
+    <button class="tg" id="fLock"><span>달리는 중 조작 잠금<small>시속 10km 이상이면 버튼을 잠가요</small></span></button>
+    <button class="opt1" id="fGuard" style="display:block;width:100%;text-align:left;padding:14px 18px;font-weight:700;font-size:17px">보호자 연락처<small id="fGuardV" style="display:block;font-size:13px;color:var(--sub)">없음</small></button>
     <p class="sec">"라이딩 시작"을 눌렀을 때 화면</p>
     <div class="opts" id="freeOpt"></div>
   <p class="note" style="border-top:0">경로 BRouter · 지도 © OpenStreetMap 기여자, CyclOSM · 날씨 Open-Meteo. 공개 데이터라 실제 도로 사정과 다를 수 있어요. 주행 중에는 실제 표지판과 교통 상황을 우선하세요. 웹앱 특성상 화면이 꺼지거나 다른 앱으로 넘어가면 위치 추적이 멈출 수 있어서, 안내 중에는 화면을 켜 두고 "절전 화면"을 쓰는 걸 권해요. 주행 기록은 이 기기의 브라우저에만 저장돼요.</p>
@@ -457,6 +484,16 @@ body.hasRoute #rideBtn,body.nav #rideBtn{display:none}
   <div class="acts"><button class="p" id="ghRetry">다시 시도</button><button id="ghClose">닫기</button></div></div>
 </div>
 
+<div id="fall" role="alertdialog" aria-modal="true">
+  <h2 id="fTitle">넘어지셨나요?</h2>
+  <div class="cnt" id="fCnt">30</div>
+  <p id="fMsg">괜찮으면 아래 버튼을 눌러주세요</p>
+  <button id="fOk">괜찮아요</button>
+  <div class="help" id="fHelp" hidden>
+    <a class="red" href="tel:119">119 전화</a>
+    <a id="fSms" href="#" style="margin-top:12px">위치 문자 보내기</a>
+  </div>
+</div>
 <div id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -895,7 +932,7 @@ function parseRoute(gj){
     const d = cum[i] - cum[j];
     if(d >= 40) maxG = Math.max(maxG, (c[i][2] - c[j][2]) / d * 100);
   }
-  return {c, cum, len, kind, mix, maxG, maxE, minE, up:+P['filtered ascend'] || 0, turns:findTurns(c, cum, kind), climbs:findClimbs(c, cum, len)};
+  return {c, cum, len, kind, mix, maxG, maxE, minE, up:+P['filtered ascend'] || 0, turns:findTurns(c, cum, kind), climbs:findClimbs(c, cum, len), descents:findDescents(c, cum, len)};
 }
 
 // 거리 d 지점의 고도 (선형 보간)
@@ -919,6 +956,20 @@ function findClimbs(c, cum, len){
   }
   out.forEach(k => { k.rise = Math.max(0, eleAt(c, cum, k.d1) - eleAt(c, cum, k.d0)); k.avg = k.rise / (k.d1 - k.d0) * 100; });
   return out.filter(k => k.rise >= 6);
+}
+// 100m 구간 평균 경사 -6% 이하가 이어지는 곳 = 급내리막 구간
+function findDescents(c, cum, len){
+  const out = [], STEP = 25, WIN = 100;
+  let cur = null;
+  for(let s = 0; s + WIN <= len; s += STEP){
+    const g = (eleAt(c, cum, s) - eleAt(c, cum, s + WIN)) / WIN * 100;
+    if(g >= 6){
+      if(cur && s <= cur.d1){ cur.d1 = s + WIN; cur.g = Math.max(cur.g, g); }
+      else { cur = {d0:s, d1:s + WIN, g}; out.push(cur); }
+    }
+  }
+  out.forEach(k => { k.drop = Math.max(0, eleAt(c, cum, k.d0) - eleAt(c, cum, k.d1)); k.avg = k.drop / (k.d1 - k.d0) * 100; });
+  return out.filter(k => k.drop >= 6);
 }
 // 현재 위치를 경로 선분에 투영 (꼭짓점이 아니라 선분까지 거리)
 function snap(p, r, from, to, prev){
@@ -1451,10 +1502,20 @@ S.vib = store.get('vib', true);
 const FREEOPT = [['dash','계기판 (기본)'],['map','지도'],['ask','매번 묻기']];
 function paintSettings(){
   $('fVib').classList.toggle('on', S.vib);
+  $('fFall').classList.toggle('on', store.get('fallOn', true));
+  $('fLock').classList.toggle('on', store.get('lockOn', true));
+  $('fGuardV').textContent = store.get('guard', '') || '없음 · 낙차 때 위치 문자를 받을 번호';
   const f = store.get('freeMode', 'dash');
   $('freeOpt').innerHTML = FREEOPT.map(o => `<button data-f="${o[0]}" class="${o[0] === f ? 'on' : ''}">${o[1]}</button>`).join('');
 }
 $('freeOpt').onclick = e => { const b = e.target.closest('[data-f]'); if(!b) return; store.set('freeMode', b.dataset.f); paintSettings(); };
+$('fFall').onclick = () => { store.set('fallOn', !store.get('fallOn', true)); paintSettings(); };
+$('fLock').onclick = () => { store.set('lockOn', !store.get('lockOn', true)); paintSettings(); };
+$('fGuard').onclick = () => {
+  const v = prompt('낙차 때 위치 문자를 보낼 번호 (비우면 삭제)', store.get('guard', ''));
+  if(v == null) return;
+  store.set('guard', v.replace(/[^0-9+]/g, '')); paintSettings();
+};
 $('fVib').onclick = () => { S.vib = !S.vib; store.set('vib', S.vib); paintSettings(); if(S.vib && navigator.vibrate) navigator.vibrate(60); };
 $('fSet').onclick = () => { paintSettings(); $('settings').classList.add('on'); };
 $('setClose').onclick = () => { $('settings').classList.remove('on'); map.invalidateSize(); };
@@ -1495,7 +1556,7 @@ function startRide(free, dash){
   $('n1L').textContent = free ? '이번 주행' : '남은 거리';
   $('n2L').textContent = free ? '주행 시간' : '도착';
   map.removeLayer(cursor);
-  lockScreen(); LOG.ride();
+  lockScreen(); LOG.ride(); fallArm();
   if(!free) speak('안내를 시작합니다');
   S.nav.watch = navigator.geolocation.watchPosition(onFix, err => {
     if(err && err.code === 1){ const f = S.nav && S.nav.free; stopRide(); geoRetry = () => startRide(f); geoHelp(err); }
@@ -1659,7 +1720,7 @@ function stopRide(){
   if(!S.nav) return;
   const n = S.nav;
   navigator.geolocation.clearWatch(n.watch);
-  S.nav = null; S.reroute = null; LOG.save();
+  S.nav = null; S.reroute = null; LOG.save(); fallClose();
   document.body.classList.remove('nav'); $('black').classList.remove('on'); $('dash').classList.remove('on');
   if(wake){ wake.release().catch(() => {}); wake = null; }
   if('speechSynthesis' in window) speechSynthesis.cancel();
@@ -1757,12 +1818,141 @@ function onFix(pos){
 
   if(!n.free && S.route) guide(p, acc);
   n.lastP = p;
+  safety(p);
   paint();
   if(!n.black && !n.dash){
     mk.me.setLatLng(p).addTo(map); setHeading(n.hd);
     follow(p);
   }
 }
+
+/* ---------- 안전: 알림, 휴식, 야간, 조작 잠금, 낙차 감지 ---------- */
+// 해 뜨고 지는 시각 (SunCalc 방식 계산, 인터넷 없이)
+function sunTimes(lat, lng, date = new Date()){
+  const R = Math.PI / 180, J0 = 0.0009, e = R * 23.4397;
+  const d = date / 864e5 - 0.5 + 2440588 - 2451545, lw = R * -lng, phi = R * lat;
+  const n = Math.round(d - J0 - lw / (2 * Math.PI));
+  const tr = (h) => J0 + (h + lw) / (2 * Math.PI) + n;
+  const ds = tr(0), M = R * (357.5291 + 0.98560028 * ds);
+  const L = M + R * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M)) + R * 102.9372 + Math.PI;
+  const dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const tj = (x) => 2451545 + x + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+  const w = Math.acos((Math.sin(R * -0.833) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec)));
+  const noon = tj(ds), set = tj(tr(w)), toD = (j) => new Date((j + 0.5 - 2440588) * 864e5);
+  return {rise:toD(noon - (set - noon)), set:toD(set)};
+}
+const REST = 90 * 60; // 주행 1시간 30분마다 휴식 알림
+function warn(text, sub, voice, vib, ms = 20000){
+  const n = S.nav; if(!n) return;
+  n.alert = {text, sub, until:Date.now() + ms};
+  speak(voice || text);
+  if(S.vib && navigator.vibrate) navigator.vibrate(vib || [200, 100, 200]);
+  if(!n.dash) toast(text + (sub ? ' · ' + sub : ''), 5000);
+  paint();
+}
+function safety(p){
+  const n = S.nav; if(!n || n.paused) return;
+  const now = new Date();
+  if(!n.sun || now - n.sunAt > 3600000){ n.sun = sunTimes(p[0], p[1], now); n.sunAt = now; }
+  const night = now > n.sun.set || now < n.sun.rise;
+  if(night && !n.said.night){ n.said.night = 1; warn('라이트 켜세요', '해가 졌어요', '해가 졌어요. 앞뒤 라이트를 켜세요'); }
+  const k = Math.floor(n.move / REST);
+  if(k > (n.restK || 0)){ n.restK = k; warn('쉬어가세요', `${fmtTime(n.move)}째 주행`, `${Math.floor(n.move / 3600)}시간 ${Math.round(n.move % 3600 / 60)}분째 달렸어요. 잠깐 쉬어가세요`, null, 60000); }
+  if(n.kmh >= 8) n.fastT = Date.now();
+  // 충격 후 8초 넘게 멈춰 있으면 낙차로 보고 도움 화면
+  if(n.hitT && !n.fallOn){
+    if(Date.now() - n.hitT > 8000 && n.kmh < 2) fallOpen();
+    else if(n.kmh >= 8 && Date.now() - n.hitT > 3000) n.hitT = 0; // 다시 달리면 괜찮은 것
+  }
+}
+function paintSafe(n){
+  const c = $('dkSafeCell'), a = n.alert && n.alert.until > Date.now() ? n.alert : null;
+  c.classList.toggle('warn', !!a);
+  let main, sub = [];
+  if(a){ main = a.text; if(a.sub) sub.push(a.sub); }
+  else if(n.desc) main = '급내리막 구간';
+  else if(n.sun && (new Date() > n.sun.set || new Date() < n.sun.rise)) main = '야간 주행';
+  else main = '이상 없음';
+  if(n.sun && !a) sub.push(new Date() < n.sun.set && new Date() > n.sun.rise ? '일몰 ' + clock(n.sun.set) : '일출 ' + clock(n.sun.rise));
+  if(!a) sub.push('휴식 ' + Math.max(1, Math.round((REST - n.move % REST) / 60)) + '분 후');
+  if(store.get('fallOn', true) && !a) sub.push('낙차 감지');
+  $('dkSafe').textContent = main; $('dkSafeSub').textContent = sub.join(' · ');
+}
+// 달리는 중 조작 잠금: 종료·일시정지·화면 전환 버튼만 허용
+const LOCK_OK = '#dkStop,#dkPause,#dkMap,#bDash,#stop,#bBlack,#nTheme,#black,#fall,#toast';
+function lockHit(e){
+  const n = S.nav;
+  if(!n || n.paused || (n.kmh || 0) < 10 || !store.get('lockOn', true)) return;
+  const t = e.target.closest && e.target.closest('button,input,select,textarea,a,[data-f]');
+  if(!t || t.closest(LOCK_OK)) return;
+  e.preventDefault(); e.stopPropagation();
+  if(e.type === 'focusin' && t.blur) t.blur();
+  toast('달리는 중엔 잠겨 있어요. 멈춘 뒤 눌러주세요');
+}
+document.addEventListener('click', lockHit, true);
+document.addEventListener('focusin', lockHit, true);
+// 낙차 감지: 달리던 중 3g 넘는 충격
+let fallT = null, beepCtx = null;
+function onMotion(e){
+  const n = S.nav, a = e.accelerationIncludingGravity; if(!n || n.paused || !a || n.fallOn) return;
+  const g = Math.sqrt((a.x || 0) ** 2 + (a.y || 0) ** 2 + (a.z || 0) ** 2);
+  if(g > 35 && n.fastT && Date.now() - n.fastT < 4000 && !n.hitT){
+    n.hitT = Date.now();
+    // GPS가 멈춰 있어도 확인되게 따로 검사 (위치가 5초 넘게 안 오면 멈춘 걸로 봄)
+    const chk = (tries) => setTimeout(() => {
+      const m = S.nav; if(!m || !m.hitT || m.fallOn || m.paused) return;
+      const stopped = (m.kmh || 0) < 2 || Date.now() - (m.fixT || 0) > 5000;
+      if(stopped && Date.now() - m.hitT >= 8000) fallOpen();
+      else if(tries > 0) chk(tries - 1);
+    }, 2000);
+    chk(8);
+  }
+}
+function fallArm(){
+  if(!store.get('fallOn', true) || !('DeviceMotionEvent' in window)) return;
+  try{ beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)(); beepCtx.resume(); }catch(e){} // 버튼 누를 때 미리 만들어야 소리가 남
+  const on = () => window.addEventListener('devicemotion', onMotion);
+  if(typeof DeviceMotionEvent.requestPermission === 'function') DeviceMotionEvent.requestPermission().then(r => { if(r === 'granted') on(); }).catch(() => {});
+  else on();
+}
+function beep(){
+  try{
+    beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = beepCtx.createOscillator(), g = beepCtx.createGain();
+    o.frequency.value = 1800; g.gain.value = 0.6; o.connect(g); g.connect(beepCtx.destination);
+    o.start(); o.stop(beepCtx.currentTime + 0.35);
+  }catch(e){}
+}
+function fallOpen(){
+  const n = S.nav; if(!n) return;
+  n.fallOn = true; n.hitT = 0;
+  let left = 30;
+  $('fTitle').textContent = '넘어지셨나요?'; $('fMsg').textContent = '괜찮으면 아래 버튼을 눌러주세요';
+  $('fCnt').textContent = left; $('fHelp').hidden = true; $('fall').classList.add('on');
+  speak('넘어지셨나요? 괜찮으면 화면의 괜찮아요 버튼을 눌러주세요');
+  if(navigator.vibrate) navigator.vibrate([500, 200, 500]);
+  clearInterval(fallT);
+  fallT = setInterval(() => {
+    left--;
+    if(left > 0){ $('fCnt').textContent = left; if(left % 5 === 0 && navigator.vibrate) navigator.vibrate(300); return; }
+    // 시간 초과: 도움 요청 화면 + 주변 사람이 들을 수 있게 경고음
+    $('fCnt').textContent = 'SOS'; $('fTitle').textContent = '도움이 필요해요';
+    const p = n.lastP, num = store.get('guard', '');
+    const body = encodeURIComponent(`[자전거 낙차 감지] 응답이 없어요. 현재 위치: https://www.openstreetmap.org/?mlat=${p ? p[0].toFixed(5) : ''}&mlon=${p ? p[1].toFixed(5) : ''}#map=18/${p ? p[0].toFixed(5) + '/' + p[1].toFixed(5) : ''}`);
+    $('fSms').href = 'sms:' + num + (/iPhone|iPad|iPod/.test(navigator.userAgent) ? '&' : '?') + 'body=' + body;
+    $('fSms').textContent = num ? '보호자에게 위치 문자' : '위치 문자 보내기';
+    $('fMsg').textContent = '문자는 전송 버튼을 직접 눌러야 보내져요';
+    $('fHelp').hidden = false;
+    beep(); if(navigator.vibrate) navigator.vibrate([800, 300, 800]);
+    if(left < -600) clearInterval(fallT);
+  }, 1000);
+}
+function fallClose(){
+  clearInterval(fallT); fallT = null;
+  $('fall').classList.remove('on');
+  if(S.nav){ S.nav.fallOn = false; S.nav.hitT = 0; }
+}
+$('fOk').onclick = () => { fallClose(); toast('다행이에요. 조심히 타세요'); };
 
 function guide(p, acc){
   const n = S.nav, r = S.route;
@@ -1791,6 +1981,12 @@ function guide(p, acc){
   }
   // 앞으로 400m 안에 시작하는 오르막
   n.climb = r.climbs.find(k => k.d1 > here && k.d0 < here + 400) || null;
+  n.desc = (r.descents || []).find(k => k.d1 > here && k.d0 < here + 250) || null;
+  if(n.desc){
+    const k = n.desc;
+    if(k.d0 > here && !n.said['d' + k.d0]){ n.said['d' + k.d0] = 1; warn(`급내리막 ${fmtDist(k.d0 - here)} 앞`, `경사 ${Math.round(k.avg)}% · 속도 줄이기`, `앞에 급내리막 ${Math.round(k.avg)}퍼센트. 속도를 줄이세요`, [300, 120, 300]); }
+    else if(k.d0 <= here && n.kmh > 30 && !n.said['dv' + k.d0]){ n.said['dv' + k.d0] = 1; warn('내리막 과속', '속도를 줄이세요', '내리막 과속이에요. 속도를 줄이세요', [400, 150, 400]); }
+  }
   if(n.climb && n.climb.d0 > here && !n.said['c' + n.climb.d0]){ n.said['c' + n.climb.d0] = 1; speak(`앞에 오르막 ${Math.round(n.climb.avg)}퍼센트`); }
   const loopy = S.mode === 'loop' && !!S.loop && !r.fixed; // 한 바퀴 코스는 항상 출발점으로 돌아옴
   if(n.remain < 25 && loopy && Date.now() - (n.lapAt || 0) > 60000){
@@ -1876,6 +2072,7 @@ function paint(){
     const lim = $('dkLimit');
     lim.hidden = !n.limit;
     if(n.limit){ $('dkLimitV').textContent = n.limit; lim.classList.toggle('over', kmh > n.limit); }
+    paintSafe(n);
     $('dkSplit').textContent = n.splitMsg ? '지난 ' + n.splitMsg : '1km마다 구간 기록이 여기 떠요';
     $('dkGps').textContent = n.acc ? `GPS ±${Math.round(n.acc)}m` : 'GPS 찾는 중';
     $('dkState').textContent = n.paused ? '일시정지' : (n.acc > 30 ? 'GPS가 약해서 거리를 안 세는 중' : '');
