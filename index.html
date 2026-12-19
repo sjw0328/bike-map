@@ -11,9 +11,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-:root{--bg:#fff;--ink:#000;--sub:#444;--soft:#f1f1ee;--acc:#0057d9;--bad:#c4161c;--inv:#fff;
+:root{--line:#dcdcd8;--bg:#fff;--ink:#000;--sub:#444;--soft:#f1f1ee;--acc:#0057d9;--bad:#c4161c;--inv:#fff;
   --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--num:'Space Grotesk',sans-serif}
-body.dark{--bg:#000;--ink:#fff;--sub:#a3a3ab;--soft:#111114;--acc:#4da3ff;--bad:#ff6b6b;--inv:#000}
+body.dark{--line:#26262b;--bg:#000;--ink:#fff;--sub:#a3a3ab;--soft:#111114;--acc:#4da3ff;--bad:#ff6b6b;--inv:#000}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:500 16px/1.4 -apple-system,'Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR','Malgun Gothic',sans-serif}
 button,input{font:inherit;color:inherit;background:none;border:0;outline:none}
@@ -164,22 +164,35 @@ body.nav #fabs{display:none}
 #dash .dSpeed b{font-size:min(44vw,210px);line-height:.95;letter-spacing:-6px}
 #dash .dSpeed span{font-size:24px;font-weight:700;color:var(--sub)}
 #dash .dState{text-align:center;font-weight:900;font-size:22px;color:var(--bad);min-height:28px}
-#dash .dGrid{display:grid;grid-template-columns:1fr 1fr;border-top:6px solid var(--ink);flex:1;min-height:0}
-#dash .dGrid>div{padding:12px 18px;border-bottom:2px solid var(--ink);display:flex;flex-direction:column;justify-content:center}
-#dash .dGrid>div:nth-child(odd){border-right:2px solid var(--ink)}
+#dash .dGrid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);flex:1;min-height:0}
+#dash .dGrid>div{padding:12px 18px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+#dash .dGrid>div:nth-child(odd){border-right:1px solid var(--line)}
 #dash .dGrid small{font-size:15px;font-weight:700;color:var(--sub)}
 #dash .dGrid .num{font-size:min(11vw,52px);line-height:1.05}
 #dash .dGrid .num span{font-size:18px;letter-spacing:0}
 #dash .dGrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr 1fr .5fr .5fr}
 #dash .horseCell{grid-row:span 2}
 #dash .dGrid .st.alt{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:6px 14px 6px 18px}
-#dash .dGrid .st.safe{padding:6px 14px 6px 18px;gap:2px}
+#dash .dGrid .st.safe{flex-direction:row;align-items:center;gap:10px;padding:6px 14px}
+#dash .dGrid .st.safe::before{display:none}
+#dash .dGrid .st.safe>.ic{width:26px;height:26px;color:var(--c);fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#dash .st.safe .sv span{display:none}
+#dash .st.safe.warn .sv span{display:block}
+#dash .dGrid .st.spd2{--c:#0057d9;gap:4px;justify-content:space-evenly}body.dark #dash .dGrid .st.spd2{--c:#4da3ff}
+#dash .dGrid .st.spd2::before{background:linear-gradient(var(--ca),var(--cb))}
+#dash .st.spd2{--ca:#0057d9;--cb:#c4161c}body.dark #dash .st.spd2{--ca:#4da3ff;--cb:#ff5c5c}
+#dash .st.spd2 .row+.row{border-top:1px solid var(--line)}
+#dash .st.spd2 .row{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+#dash .st.spd2 .row.avg{--c:var(--ca)}#dash .st.spd2 .row.max{--c:var(--cb)}
+#dash .st.spd2 .row small{color:var(--c)}#dash .st.spd2 .row .num span{color:var(--c)}
+#dash .st.spd2 .num{font-size:min(8vw,38px)}
+#dash .areaCell{position:relative;overflow:hidden;padding:0!important}
 #dash .dGrid .st small{white-space:nowrap}
 #dash .dGrid .st.alt .num{font-size:min(9vw,40px)}
 #dash .dGrid .st.alt::before,#dash .dGrid .st.safe::before{top:10px;bottom:10px}
 #dash .st.safe{--c:#c2410c}body.dark #dash .st.safe{--c:#ff9f43}
 #dash .st.safe .sv{min-width:0}
-#dash .st.safe .sv b{display:block;font-size:min(4.6vw,19px);font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dash .st.safe .sv b{display:block;font-size:min(4.4vw,18px);font-weight:800;color:var(--sub);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #dash .st.safe .sv span{display:block;font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #dash .st.safe.warn{--c:#e0161c}body.dark #dash .st.safe.warn{--c:#ff4d4d}
 #dash .st.safe.warn .sv b{color:var(--c)}
@@ -192,14 +205,14 @@ body.nav #fabs{display:none}
 #fall #fOk{background:#fff;color:#000}
 #fall .help[hidden]{display:none}
 #dash .dGrid .st{position:relative;--c:var(--sub)}
-#dash .dGrid .st::before{content:'';position:absolute;left:0;top:16px;bottom:16px;width:5px;border-radius:0 3px 3px 0;background:var(--c)}
+#dash .dGrid .st::before{display:none;content:'';position:absolute;left:0;top:16px;bottom:16px;width:5px;border-radius:0 3px 3px 0;background:var(--c)}
 #dash .dGrid .st small{display:flex;align-items:center;gap:7px;color:var(--c)}
 #dash .dGrid .st .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #dash .dGrid .st .num span{color:var(--c)}
 #dash .st.dist{--c:#0a8f4e}#dash .st.time{--c:#b7791f}#dash .st.avg{--c:#0057d9}#dash .st.max{--c:#c4161c}#dash .st.alt{--c:#6b46c1}
 body.dark #dash .st.dist{--c:#3ddc84}body.dark #dash .st.time{--c:#ffc53d}body.dark #dash .st.avg{--c:#4da3ff}body.dark #dash .st.max{--c:#ff5c5c}body.dark #dash .st.alt{--c:#b18cff}
 #dash .horseCell{position:relative;overflow:hidden;padding:0!important;justify-content:flex-end!important}
-#dash .horse{height:calc(50% - 26px);max-width:78%;align-self:center;margin-bottom:14px;color:var(--ink)}
+#dash .horse{width:78%;max-width:170px;max-height:calc(100% - 30px);align-self:center;margin-bottom:14px;color:var(--ink)}
 #dash .horse .f{opacity:0}
 #dash .horseCell.stop .horse .s{opacity:1}
 #dash .horseCell:not(.stop) .horse .f1{animation:hf1 var(--d,.4s) infinite step-end}
@@ -215,24 +228,22 @@ body.dark #dash .st.dist{--c:#3ddc84}body.dark #dash .st.time{--c:#ffc53d}body.d
 #dash .ground{position:absolute;left:0;right:0;bottom:12px;height:3px;background:repeating-linear-gradient(90deg,var(--sub) 0 18px,transparent 18px 34px)}
 #dash .horseCell:not(.stop) .ground{animation:gmove var(--g,.4s) infinite linear}
 @keyframes gmove{from{background-position:0 0}to{background-position:-34px 0}}
-#dash .limit{position:absolute;left:10px;top:calc(50% + 10px);width:52px;height:52px;border-radius:50%;background:#fff;border:6px solid #e0161c;display:grid;place-items:center;z-index:2}
+#dash .limit{position:absolute;left:10px;top:10px;width:52px;height:52px;border-radius:50%;background:#fff;border:6px solid #e0161c;display:grid;place-items:center;z-index:2}
 #dash .limit[hidden],#dash .areaPop img[hidden]{display:none}
 #dash .limit b{color:#000;font-family:var(--num);font-size:21px;letter-spacing:-1px}
 #dash .limit.over{animation:lim .6s infinite step-end}
 @keyframes lim{0%{background:#fff}50%{background:#ffd400}}
-#dash .areaLine{position:absolute;left:0;right:0;top:0;height:50%;padding:0 10px;container-type:size;font-size:23px;font-weight:900;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:center;border-bottom:2px solid var(--soft)}
-#dash .areaLine:empty{border:0}
-#dash .areaLine span{max-width:100%;line-height:1.15;font-size:min(23px,26cqh,12cqw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#dash .areaLine img{height:min(52px,46cqh);aspect-ratio:3/2;width:auto;object-fit:contain;border-radius:4px;flex:none}
+#dash .areaLine{position:absolute;inset:0;padding:0 10px;container-type:size;font-size:23px;font-weight:900;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:center}
+#dash .areaLine span{max-width:100%;line-height:1.15;font-size:min(26px,20cqh,12cqw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dash .areaLine img{height:min(64px,42cqh);aspect-ratio:3/2;width:auto;object-fit:contain;border-radius:4px;box-shadow:0 0 0 1px var(--line);flex:none}
 #dash .areaPop{position:absolute;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;gap:10px;padding:8px;z-index:3;text-align:left}
 #dash .areaPop.on{display:flex}
-#dash .areaPop img{width:96px;height:64px;object-fit:contain;border-radius:5px}
+#dash .areaPop img{box-shadow:0 0 0 1px var(--line);width:84px;height:56px;object-fit:contain;border-radius:5px}
 #dash .areaPop b{display:block;font-size:21px;font-weight:900;line-height:1.15}
 #dash .areaPop small{display:block;font-size:13px;font-weight:700;color:var(--acc)}
 #dash .dGrid .num span.sub{display:block;font-size:15px;color:var(--sub);margin-top:2px}
-#dash .dSplit{padding:10px 18px;font-weight:700;font-size:17px;color:var(--acc);min-height:44px}
-#dash .dBtns{display:flex;border-top:6px solid var(--ink);padding-bottom:var(--sb)}
-#dash .dBtns button{flex:1;height:64px;font-weight:700;font-size:18px;border-right:2px solid var(--ink)}
+#dash .dBtns{display:flex;border-top:1px solid var(--line);padding-bottom:var(--sb)}
+#dash .dBtns button{flex:1;height:64px;font-weight:700;font-size:18px;border-right:1px solid var(--line)}
 #dash .dBtns button:last-child{border-right:0;background:var(--ink);color:var(--inv)}
 #pick{position:fixed;inset:0;z-index:3400;background:rgba(0,0,0,.6);display:none;align-items:flex-end}
 #pick.on{display:flex}
@@ -388,8 +399,8 @@ body.hasRoute #rideBtn,body.nav #rideBtn{display:none}
   <div class="dGrid">
     <div class="st dist"><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>거리</small><div class="num" id="dkDist">0</div></div>
     <div class="st time"><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>주행 시간</small><div class="num" id="dkTime">0:00</div></div>
-    <div class="st avg"><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-5"/></svg>평균 속도</small><div class="num" id="dkAvg">-</div></div>
-    <div class="st max"><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>최고 속도</small><div class="num" id="dkMax">-</div></div>
+    <div class="st spd2"><div class="row avg"><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-5"/></svg>평균</small><div class="num" id="dkAvg">-</div></div><div class="row max"><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>최고</small><div class="num" id="dkMax">-</div></div></div>
+    <div class="areaCell"><div class="areaLine" id="dkArea"></div><div class="areaPop" id="dkPop"><img id="dkPopImg" alt="" hidden><div><b id="dkPopName"></b><small id="dkPopSub"></small></div></div></div>
     <div class="st alt"><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 9 8l4 6 3-4 6 10z"/></svg>고도</small><div class="num" id="dkAlt">-</div></div>
     <div class="horseCell stop" id="dkHorse">
       <div class="limit" id="dkLimit" hidden><b id="dkLimitV"></b></div>
@@ -404,12 +415,9 @@ body.hasRoute #rideBtn,body.nav #rideBtn{display:none}
           <g class="f f4"><path d="M79 48 L81 62 L87 74"/><path d="M73 48 L63 58 L69 66"/><path d="M40 48 L36 62 L38 74"/><path d="M34 48 L46 58 L52 64"/></g>
         </g></svg>
       <div class="ground"></div>
-      <div class="areaLine" id="dkArea"></div>
-      <div class="areaPop" id="dkPop"><img id="dkPopImg" alt="" hidden><div><b id="dkPopName"></b><small id="dkPopSub"></small></div></div>
     </div>
-    <div class="st safe" id="dkSafeCell"><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/></svg>안전</small><div class="sv"><b id="dkSafe">-</b><span id="dkSafeSub"></span></div></div>
+    <div class="st safe" id="dkSafeCell"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/></svg><div class="sv"><b id="dkSafe">-</b><span id="dkSafeSub"></span></div></div>
   </div>
-  <div class="dSplit" id="dkSplit"></div>
   <div class="dBtns"><button id="dkMap">지도 보기</button><button id="dkPause">일시정지</button><button id="dkStop">종료</button></div>
 </div>
 
@@ -1864,17 +1872,11 @@ function safety(p){
   }
 }
 function paintSafe(n){
-  const c = $('dkSafeCell'), a = n.alert && n.alert.until > Date.now() ? n.alert : null;
+  const c = $('dkSafeCell'), a = n.alert && n.alert.until > Date.now() ? n.alert : null, now = new Date();
+  const night = n.sun && (now > n.sun.set || now < n.sun.rise);
   c.classList.toggle('warn', !!a);
-  let main, sub = [];
-  if(a){ main = a.text; if(a.sub) sub.push(a.sub); }
-  else if(n.desc) main = '급내리막 구간';
-  else if(n.sun && (new Date() > n.sun.set || new Date() < n.sun.rise)) main = '야간 주행';
-  else main = '이상 없음';
-  if(n.sun && !a) sub.push(new Date() < n.sun.set && new Date() > n.sun.rise ? '일몰 ' + clock(n.sun.set) : '일출 ' + clock(n.sun.rise));
-  if(!a) sub.push('휴식 ' + Math.max(1, Math.round((REST - n.move % REST) / 60)) + '분 후');
-  if(store.get('fallOn', true) && !a) sub.push('낙차 감지');
-  $('dkSafe').textContent = main; $('dkSafeSub').textContent = sub.join(' · ');
+  $('dkSafe').textContent = a ? a.text : n.desc ? '급내리막 구간' : night ? '야간 주행' : n.sun ? '일몰 ' + clock(n.sun.set) : '안전 운행';
+  $('dkSafeSub').textContent = a && a.sub ? a.sub : '';
 }
 // 달리는 중 조작 잠금: 종료·일시정지·화면 전환 버튼만 허용
 const LOCK_OK = '#dkStop,#dkPause,#dkMap,#bDash,#stop,#bBlack,#nTheme,#black,#fall,#toast';
@@ -1982,7 +1984,7 @@ function guide(p, acc){
   n.desc = (r.descents || []).find(k => k.d1 > here && k.d0 < here + 250) || null;
   if(n.desc){
     const k = n.desc;
-    if(k.d0 > here && !n.said['d' + k.d0]){ n.said['d' + k.d0] = 1; warn(`급내리막 ${fmtDist(k.d0 - here)} 앞`, `경사 ${Math.round(k.avg)}% · 속도 줄이기`, `앞에 급내리막 ${Math.round(k.avg)}퍼센트. 속도를 줄이세요`, [300, 120, 300]); }
+    if(k.d0 > here && !n.said['d' + k.d0]){ n.said['d' + k.d0] = 1; warn('급내리막 주의', `${fmtDist(k.d0 - here)} 앞 · 경사 ${Math.round(k.avg)}%`, `앞에 급내리막 ${Math.round(k.avg)}퍼센트. 속도를 줄이세요`, [300, 120, 300]); }
     else if(k.d0 <= here && n.kmh > 30 && !n.said['dv' + k.d0]){ n.said['dv' + k.d0] = 1; warn('내리막 과속', '속도를 줄이세요', '내리막 과속이에요. 속도를 줄이세요', [400, 150, 400]); }
   }
   if(n.climb && n.climb.d0 > here && !n.said['c' + n.climb.d0]){ n.said['c' + n.climb.d0] = 1; speak(`앞에 오르막 ${Math.round(n.climb.avg)}퍼센트`); }
@@ -2071,7 +2073,6 @@ function paint(){
     lim.hidden = !n.limit;
     if(n.limit){ $('dkLimitV').textContent = n.limit; lim.classList.toggle('over', kmh > n.limit); }
     paintSafe(n);
-    $('dkSplit').textContent = n.splitMsg ? '지난 ' + n.splitMsg : '1km마다 구간 기록이 여기 떠요';
     $('dkGps').textContent = n.acc ? `GPS ±${Math.round(n.acc)}m` : 'GPS 찾는 중';
     $('dkState').textContent = n.paused ? '일시정지' : (n.acc > 30 ? 'GPS가 약해서 거리를 안 세는 중' : '');
   }
