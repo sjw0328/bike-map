@@ -1491,7 +1491,7 @@ function startRide(free, dash){
   S.nav.watch = navigator.geolocation.watchPosition(onFix, err => {
     if(err && err.code === 1){ const f = S.nav && S.nav.free; stopRide(); geoRetry = () => startRide(f); geoHelp(err); }
     else toast('위치 신호를 기다리는 중');
-  }, {enableHighAccuracy:true, maximumAge:1000, timeout:20000});
+  }, {enableHighAccuracy:true, maximumAge:0, timeout:20000});
   paint();
   setTimeout(() => map.invalidateSize(), 50);
 }
@@ -1619,6 +1619,7 @@ function armStop(b, label){
   setTimeout(() => { delete b.dataset.armed; b.textContent = label; }, 2500);
 }
 $('dkStop').onclick = () => armStop($('dkStop'), '종료');
+setInterval(() => { const n = S.nav; if(n && n.fixT && Date.now() - n.fixT > 4000 && n.kmh){ n.kmh = 0; paint(); } }, 1000);
 setInterval(() => { if(S.nav && S.nav.dash) $('dkClock').textContent = clock(new Date()); }, 15000);
 
 function trackGpx(t, name){
@@ -1723,7 +1724,13 @@ function onFix(pos){
   if(co.altitude != null && !isNaN(co.altitude)) n.gpsAlt = co.altitude - (p[0] > 33 && p[0] < 39 && p[1] > 124 && p[1] < 132 ? 25 : 0);
   if(n.dash) dashGeo(p);
   // 기록: 정확도 좋은 위치만, 튀는 값은 버림 (일시정지 중엔 안 셈)
-  if(n.paused){ n.kmh = co.speed != null && !isNaN(co.speed) ? co.speed * 3.6 : 0; }
+  // 속도: 위치가 올 때마다 바로 반영 (GPS가 주는 속도 우선, 없으면 직전 위치와 비교)
+  let v = co.speed != null && !isNaN(co.speed) && co.speed >= 0 ? co.speed * 3.6 : null, raw = false;
+  if(v == null && n.rawP){ const rdt = (now - n.rawT) / 1000; if(rdt >= 0.7 && acc <= 40){ v = dist(n.rawP, p) / rdt * 3.6; raw = true; } }
+  if(v != null && v < 80) n.kmh = v < 1.5 ? 0 : (raw && n.kmh > 0 ? n.kmh * 0.3 + v * 0.7 : v);
+  if(!n.rawP || v != null) { n.rawP = p; n.rawT = now; }
+  n.fixT = Date.now();
+  if(n.paused){}
   else if(acc <= 30){
     if(n.last){
       const d = dist(n.last.p, p), dt = (now - n.last.t) / 1000;
@@ -1733,7 +1740,6 @@ function onFix(pos){
           const moving = v > 2;
           n.ride += d; if(moving) n.move += dt;
           LOG.add(d, moving ? dt : 0);
-          n.kmh = co.speed != null && !isNaN(co.speed) ? co.speed * 3.6 : v;
           if(acc <= 20 && n.kmh < 70) n.maxKmh = Math.max(n.maxKmh, n.kmh);
           if(d >= 5) n.hd = bearing(n.last.p, p);
           n.track.push([p[0], p[1], co.altitude != null ? co.altitude : null, now]);
@@ -1751,7 +1757,7 @@ function onFix(pos){
           }
         }
         n.last = {p, t:now};
-      } else if(dt > 8){ n.kmh = 0; n.last = {p, t:now}; }
+      } else if(dt > 8){ n.last = {p, t:now}; }
     } else { n.last = {p, t:now}; n.track.push([p[0], p[1], co.altitude != null ? co.altitude : null, now]); }
   }
   if(co.heading != null && !isNaN(co.heading) && (co.speed || 0) > 1.5) n.hd = co.heading;
