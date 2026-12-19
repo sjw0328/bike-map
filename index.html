@@ -193,10 +193,10 @@ body.nav #fabs{display:none}
 #dash .limit.over{animation:lim .6s infinite step-end}
 @keyframes lim{0%{background:#fff}50%{background:#ffd400}}
 #dash .areaLine{position:absolute;right:10px;top:10px;max-width:58%;text-align:right;font-size:13px;font-weight:700;color:var(--sub);display:flex;align-items:center;gap:6px;justify-content:flex-end}
-#dash .areaLine img{width:22px;height:22px;object-fit:contain;background:#fff;border-radius:3px}
+#dash .areaLine img{width:27px;height:18px;object-fit:contain;border-radius:2px}
 #dash .areaPop{position:absolute;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;gap:10px;padding:8px;z-index:3;text-align:left}
 #dash .areaPop.on{display:flex}
-#dash .areaPop img{width:56px;height:56px;object-fit:contain;background:#fff;border-radius:6px;padding:3px}
+#dash .areaPop img{width:72px;height:48px;object-fit:contain;border-radius:4px}
 #dash .areaPop b{display:block;font-size:21px;font-weight:900;line-height:1.15}
 #dash .areaPop small{display:block;font-size:13px;font-weight:700;color:var(--acc)}
 #dash .dGrid .num span.sub{display:block;font-size:15px;color:var(--sub);margin-top:2px}
@@ -1564,51 +1564,15 @@ async function dashGeo(p){
       if(S.nav && (city || gu || dong) && (!n.area || n.area.key !== key)){
         const first = !n.area, cityChanged = !first && n.area.city !== city;
         n.area = {key, city, gu, dong, logo:null};
-        const logo = await areaLogo(city, p); // 로고는 시 단위
+        const logo = await areaLogo();
         if(S.nav && n.area && n.area.key === key){ n.area.logo = logo; showArea(n.area, !first, cityChanged); }
       }
     }catch(e){}
     n.arBusy = false;
   }
 }
-// 시의 위키데이터 상징 이미지. 한 번 찾은 건 기억
-async function areaLogo(name, p){
-  if(!name) return null;
-  // 1순위: 저장소 logos 폴더에 직접 넣은 파일 (예: logos/고양시.png)
-  for(const ext of ['png', 'svg', 'jpg', 'webp']){
-    const u = 'logos/' + encodeURIComponent(name) + '.' + ext;
-    try{ const r = await fetch(u, {method:'HEAD'}); if(r.ok) return u; }catch(e){}
-  }
-  const memo = store.get('cityLogos', {});
-  if(name in memo) return memo[name];
-  let url = null, failed = false;
-  try{
-    await new Promise(r => setTimeout(r, 1100)); // Nominatim 1초 1회 규칙
-    // 한국은 zoom 8이 시 단위 (10은 동이 나옴)
-    const r = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=8&extratags=1&accept-language=ko&lat=${p[0].toFixed(5)}&lon=${p[1].toFixed(5)}`)).json();
-    const q = r && r.extratags && r.extratags.wikidata;
-    const wp = r && r.extratags && r.extratags.wikipedia; // 예: "ko:고양시"
-    if(q) try{
-      const j = await (await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${q}&props=claims&format=json&origin=*`)).json();
-      const c = j.entities[q].claims || {};
-      for(const prop of ['P154', 'P94', 'P158']){
-        const v = c[prop] && c[prop][0] && c[prop][0].mainsnak.datavalue;
-        if(v && v.value){ url = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(v.value) + '?width=128'; break; }
-      }
-    }catch(e){ failed = true; }
-    // 위키데이터에 없으면 한국어 위키백과 문서 정보상자에서 로고·휘장·상징 그림 찾기
-    if(!url) try{
-      const title = wp && /^ko:/.test(wp) ? wp.slice(3) : name;
-      const j = await (await fetch(`https://ko.wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&rvsection=0&redirects=1&titles=${encodeURIComponent(title)}&format=json&formatversion=2&origin=*`)).json();
-      const txt = j.query.pages[0].revisions[0].slots.main.content;
-      const m = txt.match(/\|\s*[^=|\n]*(?:로고|휘장|상징|심벌|문장|CI|logo|emblem|seal)[^=|\n]*=\s*(?:\[\[)?(?:파일:|File:|그림:|Image:)?\s*([^|\]\n]+?\.(?:svg|png|jpe?g|gif))/i);
-      if(m) url = 'https://ko.wikipedia.org/wiki/Special:FilePath/' + encodeURIComponent(m[1].trim()) + '?width=128';
-    }catch(e){ failed = true; }
-    if(!url && failed) return null; // 조회가 막혔으면 기억하지 않고 다음에 다시
-  }catch(e){ return null; }
-  memo[name] = url; store.set('cityLogos', memo);
-  return url;
-}
+// 진입 표시 그림은 태극기로 통일
+async function areaLogo(){ return 'logos/taegukgi.svg'; }
 let popT;
 function showArea(ar, entered, cityChanged){
   // 시가 바뀌면 시 이름을 크게, 같은 시 안에서는 동 이름을 크게
