@@ -871,7 +871,8 @@ async function search(q, w, pickFirst){
   const c0 = [c.lat, c.lng], key = s => s.replace(/\s+/g, '').toLowerCase(), qk = key(qq);
   const tier = x => {
     const d = dist(c0, [x.lat, x.lng]), same = key(x.name) === qk || (x.kind === '역' && key(x.name) + '역' === qk);
-    if(same && d < 30000) return /정류장|도로|역 출입구/.test(x.kind) ? 1 : 0; // 30km 넘는 같은 이름은 자전거로 갈 곳이 아님
+    // "서점"처럼 종류어만 친 경우, 이름이 그냥 "서점"인 먼 곳보다 근처 서점이 먼저
+    if(same && d < 30000 && !(cat && !head)) return /정류장|도로|역 출입구/.test(x.kind) ? 1 : 0; // 30km 넘는 같은 이름은 자전거로 갈 곳이 아님
     return d < 5000 ? 2 : 3;
   };
   const nearFirst = list => list.map((x, i) => ({x, i, t:tier(x), d:dist(c0, [x.lat, x.lng])}))
