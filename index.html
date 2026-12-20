@@ -172,6 +172,9 @@ body.nav #fabs{display:none}
 #dash .dGrid .num span{font-size:18px;letter-spacing:0}
 #dash .dGrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr 1fr .5fr .5fr}
 #dash .horseCell{grid-row:span 2}
+/* 계기판 아래 2줄(고도·안전/일몰·말) 빼고 4칸만 */
+#dash .dGrid{grid-template-rows:1fr 1fr}
+#dash .dGrid .st.alt,#dash .dGrid .st.safe,#dash .horseCell{display:none}
 #dash .dGrid .st.alt{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:6px 14px 6px 18px}
 #dash .dGrid .st.safe{flex-direction:row;align-items:center;gap:10px;padding:6px 14px}
 #dash .dGrid .st.safe::before{display:none}
