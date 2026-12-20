@@ -380,8 +380,8 @@ body.hasRoute #rideBtn,body.nav #rideBtn{display:none}
   <div id="navStats">
     <div class="g3">
       <div><small id="n1L">남은 거리</small><div class="num" id="n1">-</div></div>
-      <div><small id="n2L">도착</small><div class="num" id="n2">-</div></div>
-      <div><small>속도</small><div class="num" id="n3">-</div></div>
+      <div><small id="n2L">고도</small><div class="num" id="n2">-</div></div>
+      <div><small id="n3L">일몰</small><div class="num" id="n3">-</div></div>
     </div>
   </div>
   <div id="navBtns">
@@ -1729,7 +1729,6 @@ function startRide(free, dash){
   $('dkPop').classList.remove('on'); $('dkArea').innerHTML = ''; $('dkLimit').hidden = true; $('dkAlt').textContent = '-';
   document.body.classList.add('nav');
   $('n1L').textContent = free ? '이번 주행' : '남은 거리';
-  $('n2L').textContent = free ? '주행 시간' : '도착';
   map.removeLayer(cursor);
   lockScreen(); LOG.ride(); fallArm();
   if(!free) speak('안내를 시작합니다');
@@ -2252,7 +2251,6 @@ function paint(){
   let meta;
   if(n.free){
     $('n1').innerHTML = distHTML(n.ride);
-    $('n2').textContent = fmtTime(n.move);
     meta = `${fmtTime(n.move)} · ${kmh}km/h`;
   } else {
     const remain = n.remain ?? S.route.len;
@@ -2260,10 +2258,16 @@ function paint(){
     const v = (n.move > 120 && avg > 5 ? avg : S.speed) / 3.6;
     const eta = clock(new Date(Date.now() + remain / v * 1000));
     $('n1').innerHTML = distHTML(remain);
-    $('n2').textContent = eta;
     meta = `남은 ${fmtDist(remain)} · ${eta} 도착 · ${kmh}km/h`;
   }
-  $('n3').innerHTML = kmh + '<span> km/h</span>';
+  // 하단: 고도(경로 위면 경로 고도, 아니면 GPS) · 일몰(해 진 뒤엔 일출)
+  const alt = !n.free && S.route && n.here != null && !n.off ? eleAt(S.route.c, S.route.cum, n.here) : n.gpsAlt;
+  $('n2').innerHTML = alt != null && !isNaN(alt) ? Math.round(alt) + '<span> m</span>' : '-';
+  if(n.sun){
+    const nt = new Date(), night = nt > n.sun.set || nt < n.sun.rise;
+    $('n3L').textContent = night ? '일출' : '일몰';
+    $('n3').textContent = clock(night ? (nt < n.sun.rise ? n.sun.rise : sunTimes(n.last ? n.last.p[0] : 37.5, n.last ? n.last.p[1] : 127, new Date(Date.now() + 864e5)).rise) : n.sun.set);
+  }
   if(n.dash){
     $('dkSpd').textContent = kmh;
     $('dkDist').innerHTML = distHTML(n.ride);
