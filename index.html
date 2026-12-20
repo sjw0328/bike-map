@@ -767,26 +767,78 @@ function bindSearch(inp, w){
   });
 }
 bindSearch($('qS'), 's'); bindSearch($('qE'), 'e');
-async function search(q, w, pickFirst){
-  const id = ++qId;
+// 장소 종류 표시 (OSM 태그 → 한글)
+const KIND = {
+  'railway=station':'역', 'railway=halt':'역', 'railway=subway_entrance':'역 출입구', 'public_transport=station':'역', 'public_transport=stop_position':'정류장',
+  'highway=bus_stop':'버스정류장', 'public_transport=platform':'정류장', 'leisure=park':'공원', 'leisure=garden':'정원', 'leisure=stadium':'경기장', 'leisure=sports_centre':'체육시설',
+  'amenity=cafe':'카페', 'amenity=restaurant':'음식점', 'amenity=fast_food':'음식점', 'amenity=hospital':'병원', 'amenity=clinic':'병원', 'amenity=pharmacy':'약국',
+  'amenity=school':'학교', 'amenity=university':'대학교', 'amenity=library':'도서관', 'amenity=townhall':'관공서', 'amenity=police':'경찰서', 'amenity=fire_station':'소방서',
+  'amenity=parking':'주차장', 'amenity=bicycle_parking':'자전거 거치대', 'amenity=bicycle_rental':'자전거 대여소', 'amenity=toilets':'화장실', 'amenity=place_of_worship':'종교시설',
+  'shop=supermarket':'마트', 'shop=mall':'쇼핑몰', 'shop=department_store':'백화점', 'shop=convenience':'편의점', 'shop=bicycle':'자전거 가게',
+  'tourism=attraction':'명소', 'tourism=museum':'박물관', 'tourism=hotel':'숙소', 'natural=water':'호수', 'water=lake':'호수', 'place=suburb':'동네', 'place=quarter':'동네', 'place=neighbourhood':'동네',
+  'building=apartments':'아파트', 'landuse=residential':'주거지', 'highway=residential':'도로', 'highway=primary':'도로', 'highway=secondary':'도로', 'highway=tertiary':'도로', 'highway=cycleway':'자전거길'
+};
+const kindOf = (k, v) => KIND[k + '=' + v] || (k === 'shop' ? '상점' : k === 'highway' ? '도로' : k === 'place' ? '지역' : '');
+// Photon(komoot): 앞부분만 쳐도 찾고 띄어쓰기·지점명에 강함 → 1순위
+async function searchPhoton(q, c){
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${c.lat.toFixed(4)}&lon=${c.lng.toFixed(4)}&limit=12&bbox=124.5,33,131.9,38.9`;
+  // 공개 서버라 가끔 연결이 끊김 → 최대 3번 시도
+  let j = null, err;
+  for(let k = 0; k < 3 && !j; k++){
+    if(k) await wait(500 * k);
+    try{ const res = await fetchT(url, {}, 7000); if(res.ok) j = await res.json(); else err = res.status; }catch(e){ err = e; }
+  }
+  if(!j) throw new Error('photon ' + err);
+  return (j.features || []).map(f => {
+    const P = f.properties || {}, g = f.geometry.coordinates;
+    const name = P.name || [P.street, P.housenumber].filter(Boolean).join(' ');
+    const addr = [P.city || P.county, P.district || P.locality, P.street && P.name ? P.street : '', P.housenumber && P.name ? P.housenumber : ''].filter(Boolean).join(' ');
+    return {lat:g[1], lng:g[0], name, kind:kindOf(P.osm_key, P.osm_value), addr, osm:(P.osm_type || '') + (P.osm_id || ''), cls:(P.osm_key || '') + '=' + (P.osm_value || '')};
+  }).filter(x => x.name);
+}
+// Nominatim: 정확한 이름·주소에 강함 → 2순위로 섞음
+async function searchNominatim(q, w){
   const b = map.getBounds();
   const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ko&countrycodes=kr&viewbox='
     + [b.getWest(), b.getNorth(), b.getEast(), b.getSouth()].join(',') + '&q=' + encodeURIComponent(q)
     + (w === 'e' && S.mode === 'loop' ? '&polygon_geojson=1&polygon_threshold=0.00003' : '');
-  const box = $('results');
-  try{
-    const r = await (await fetch(url)).json();
-    if(id !== qId) return;
-    box.innerHTML = r.length ? r.map((x, i) => `<button data-i="${i}"><b>${esc(x.name || x.display_name.split(',')[0])}</b><small>${esc(x.display_name)}</small></button>`).join('')
-      : '<button disabled><small>검색 결과가 없어요</small></button>';
-    box.classList.add('on');
-    box.querySelectorAll('[data-i]').forEach(btn => btn.onclick = () => {
-      const x = r[+btn.dataset.i];
-      setPoint(w, {lat:+x.lat, lng:+x.lon, name:x.name || x.display_name.split(',')[0], geo:x.geojson, cls:(x.category || '') + '=' + (x.type || '')});
-      box.classList.remove('on'); document.activeElement.blur();
-    });
-    if(pickFirst && r.length) box.querySelector('[data-i="0"]').click();
-  }catch(e){ if(id === qId) toast('검색에 실패했어요'); }
+  const r = await (await fetchT(url, {}, 8000)).json();
+  return r.map(x => ({lat:+x.lat, lng:+x.lon, name:x.name || x.display_name.split(',')[0], kind:kindOf(x.category, x.type),
+    addr:x.display_name.split(',').slice(1, 4).reverse().map(s => s.trim()).join(' '), geo:x.geojson, cls:(x.category || '') + '=' + (x.type || '')}));
+}
+async function search(q, w, pickFirst){
+  const id = ++qId;
+  const c = map.getCenter(), box = $('results');
+  const [a, b] = await Promise.allSettled([searchPhoton(q, c), searchNominatim(q, w)]);
+  if(id !== qId) return;
+  if(a.status === 'rejected' && b.status === 'rejected'){ toast('검색에 실패했어요. 인터넷 연결을 확인하세요'); return; }
+  // 합치기: 같은 이름이 150m 안에 또 있으면 하나만
+  const r = [];
+  [].concat(a.value || [], b.value || []).forEach(x => {
+    const dup = r.find(y => y.name === x.name && dist([y.lat, y.lng], [x.lat, x.lng]) < 150);
+    if(dup){ if(x.geo && !dup.geo) dup.geo = x.geo; return; }
+    r.push(x);
+  });
+  r.splice(10);
+  const here = [c.lat, c.lng];
+  box.innerHTML = r.length ? r.map((x, i) => {
+    const sub = [x.kind, x.addr, fmtDist(dist(here, [x.lat, x.lng]))].filter(Boolean).join(' · ');
+    return `<button data-i="${i}"><b>${esc(x.name)}</b><small>${esc(sub)}</small></button>`;
+  }).join('') : '<button disabled><small>검색 결과가 없어요. 다른 이름으로 찾거나 지도를 눌러 바로 정할 수 있어요</small></button>';
+  box.classList.add('on');
+  box.querySelectorAll('[data-i]').forEach(btn => btn.onclick = async () => {
+    const x = r[+btn.dataset.i];
+    box.classList.remove('on'); document.activeElement.blur();
+    // 한 바퀴 코스: Photon 결과엔 테두리가 없어서 Nominatim에서 모양만 받아 옴 (실패하면 주변에서 찾음)
+    if(w === 'e' && S.mode === 'loop' && !x.geo && /^[WR]\d+$/.test(x.osm || '')){
+      try{
+        const j = await (await fetchT(`https://nominatim.openstreetmap.org/lookup?format=jsonv2&polygon_geojson=1&polygon_threshold=0.00003&osm_ids=${x.osm}`, {}, 8000)).json();
+        if(j[0] && j[0].geojson) x.geo = j[0].geojson;
+      }catch(e){}
+    }
+    setPoint(w, {lat:x.lat, lng:x.lng, name:x.name, geo:x.geo, cls:x.cls});
+  });
+  if(pickFirst && r.length) box.querySelector('[data-i="0"]').click();
 }
 
 map.on('click', e => {
@@ -1178,10 +1230,15 @@ function elRing(el){
   if(el.type === 'relation' && el.members) return stitch(el.members.filter(m => m.type === 'way' && m.role !== 'inner' && m.geometry).map(m => m.geometry.filter(Boolean).map(g => [g.lat, g.lon])));
   return null;
 }
+// 기본 서버가 막히거나 느리면 다른 공개 서버로 (무한 대기 방지)
 async function overpass(q){
-  const r = await fetch('https://overpass-api.de/api/interpreter', {method:'POST', body:'data=' + encodeURIComponent(q)});
-  if(!r.ok) throw 0;
-  return (await r.json()).elements || [];
+  for(const host of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']){
+    try{
+      const r = await fetchT(host, {method:'POST', body:'data=' + encodeURIComponent(q)}, 20000);
+      if(r.ok) return (await r.json()).elements || [];
+    }catch(e){}
+  }
+  throw 0;
 }
 function circleRing(c, rr, n = 12){ const out = []; for(let k = 0; k < n; k++){ const p = offset(c, k * 360 / n, rr); out.push([p.lat, p.lng]); } return out; }
 
