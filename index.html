@@ -452,6 +452,7 @@ body.hasRoute #rideBtn,body.nav #rideBtn{display:none}
     <p class="sec">안내</p>
     <button class="tg" id="fVoice"><span>음성 안내<small>이어폰 쓸 때</small></span></button>
     <button class="tg" id="fVib">회전 전 진동</button>
+    <button class="tg" id="fHead"><span>진행 방향을 위로<small>안내 중 지도가 가는 방향으로 돌아가요. 끄면 북쪽 고정</small></span></button>
     <p class="sec">안전</p>
     <button class="tg" id="fFall"><span>낙차 감지<small>큰 충격 뒤 멈추면 30초 뒤 경고음과 위치 문자 버튼</small></span></button>
     <button class="tg" id="fLock"><span>달리는 중 조작 잠금<small>시속 10km 이상이면 버튼을 잠가요</small></span></button>
@@ -503,6 +504,8 @@ body.hasRoute #rideBtn,body.nav #rideBtn{display:none}
 <div id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<!-- 지도 회전(진행 방향 위로): 버전 고정 + 무결성 확인. 못 불러와도 북쪽 고정으로 동작 -->
+<script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate-src.js" integrity="sha384-WaInCl5qKhXVwIIJ/XMxRvjzCTIkZ1uH9Evm3mNtVtfXWhJGU3EkedDBaf/037Ew" crossorigin="anonymous"></script>
 <script>
 if(typeof L === 'undefined'){
   document.getElementById('map').innerHTML = '<p style="padding:180px 24px;font-weight:700;font-size:18px">지도 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인하거나, 미리보기 화면이 아니라 크롬 같은 브라우저에서 https 주소로 열어 주세요.</p>';
@@ -619,7 +622,9 @@ $('fTheme').onclick = toggleTheme;
 $('nTheme').onclick = toggleTheme;
 
 /* ---------- 지도 (애니메이션 전부 끔) ---------- */
-const map = L.map('map', {zoomControl:false, preferCanvas:true, fadeAnimation:false, zoomAnimation:false, markerZoomAnimation:false, inertia:false})
+const CAN_ROT = typeof L.Map.prototype.setBearing === 'function';
+const map = L.map('map', {zoomControl:false, preferCanvas:true, fadeAnimation:false, zoomAnimation:false, markerZoomAnimation:false, inertia:false,
+  rotate:CAN_ROT, rotateControl:false, touchRotate:false, shiftKeyRotate:false, bearing:0})
   .setView(store.get('view', [37.5665, 126.978]), store.get('zoom', 13));
 const tOpt = {maxZoom:19, updateWhenIdle:true, updateWhenZooming:false, keepBuffer:2};
 
@@ -698,7 +703,9 @@ function setHeading(deg){
   const el = mk.me.getElement(); if(!el) return;
   const r = el.querySelector('.meR'); if(!r) return;
   if(deg == null){ r.classList.remove('has'); return; }
-  r.classList.add('has'); r.style.transform = `rotate(${Math.round(deg)}deg)`;
+  // 지도가 돌아가 있으면 그만큼 더해서 화면 기준 방향으로 (진행 방향 위 모드에선 거의 위쪽)
+  const rot = CAN_ROT ? map.getBearing() : 0;
+  r.classList.add('has'); r.style.transform = `rotate(${Math.round(deg + rot)}deg)`;
 }
 const casing = L.polyline([], {color:'#000', weight:12, opacity:1});
 const segs = L.layerGroup();   // 도로 종류별 색으로 칠한 경로
@@ -1667,6 +1674,7 @@ function paintSettings(){
   $('fVib').classList.toggle('on', S.vib);
   $('fFall').classList.toggle('on', store.get('fallOn', true));
   $('fLock').classList.toggle('on', store.get('lockOn', true));
+  $('fHead').classList.toggle('on', store.get('headUp', true)); $('fHead').style.display = CAN_ROT ? '' : 'none';
   $('fGuardV').textContent = store.get('guard', '') || '없음 · 낙차 때 위치 문자를 받을 번호';
   const f = store.get('freeMode', 'dash');
   $('freeOpt').innerHTML = FREEOPT.map(o => `<button data-f="${o[0]}" class="${o[0] === f ? 'on' : ''}">${o[1]}</button>`).join('');
@@ -1674,6 +1682,10 @@ function paintSettings(){
 $('freeOpt').onclick = e => { const b = e.target.closest('[data-f]'); if(!b) return; store.set('freeMode', b.dataset.f); paintSettings(); };
 $('fFall').onclick = () => { store.set('fallOn', !store.get('fallOn', true)); paintSettings(); };
 $('fLock').onclick = () => { store.set('lockOn', !store.get('lockOn', true)); paintSettings(); };
+$('fHead').onclick = () => {
+  store.set('headUp', !store.get('headUp', true)); paintSettings();
+  if(S.nav){ S.nav.camB = null; if(!headUp() && CAN_ROT) map.setBearing(0); if(S.nav.lastP) follow(S.nav.lastP, true); }
+};
 $('fGuard').onclick = () => {
   const v = prompt('낙차 때 위치 문자를 보낼 번호 (비우면 삭제)', store.get('guard', ''));
   if(v == null) return;
@@ -1884,6 +1896,7 @@ function stopRide(){
   const n = S.nav;
   navigator.geolocation.clearWatch(n.watch);
   S.nav = null; S.reroute = null; LOG.save(); fallClose();
+  if(CAN_ROT) map.setBearing(0); // 안내가 끝나면 북쪽 위로 되돌림
   document.body.classList.remove('nav'); $('black').classList.remove('on'); $('dash').classList.remove('on');
   if(wake){ wake.release().catch(() => {}); wake = null; }
   if('speechSynthesis' in window) speechSynthesis.cancel();
@@ -1919,17 +1932,53 @@ $('black').addEventListener('click', () => {
 // 안내 중 지도를 손으로 움직이면 10초 동안 자동 따라가기를 멈춤
 map.on('dragstart', () => { if(S.nav) S.nav.userPan = Date.now(); });
 
-// 내 위치가 배너와 하단 정보 사이 아래쪽에 오도록 지도 이동 (앞쪽이 더 많이 보이게)
+/* ---------- 안내 중 지도 시점 (네이버 지도처럼) ----------
+   진행 방향이 화면 위, 내 위치는 화면 아래쪽(앞이 넓게 보이게), 빠르면 넓게·회전 직전엔 가깝게, 위치가 올 때마다 부드럽게 따라감 */
+const headUp = () => CAN_ROT && store.get('headUp', true);
+// 경로의 d 지점 좌표
+function pointAt(r, d){
+  const cum = r.cum; let lo = 0, hi = cum.length - 1;
+  if(d <= 0) return r.c[0]; if(d >= cum[hi]) return r.c[hi];
+  while(hi - lo > 1){ const m = (lo + hi) >> 1; if(cum[m] <= d) lo = m; else hi = m; }
+  const t = (d - cum[lo]) / ((cum[hi] - cum[lo]) || 1);
+  return [r.c[lo][0] + (r.c[hi][0] - r.c[lo][0]) * t, r.c[lo][1] + (r.c[hi][1] - r.c[lo][1]) * t];
+}
+// 진행 방향: 경로 위에 있으면 앞쪽 15m 도로 방향(GPS 방향보다 덜 흔들림), 아니면 GPS 방향
+function camHeading(){
+  const n = S.nav, r = S.route;
+  if(!n.free && r && !n.off && n.here != null){
+    const a = pointAt(r, n.here), b = pointAt(r, Math.min(r.len, n.here + 15));
+    if(dist(a, b) > 5) return bearing(a, b);
+  }
+  return n.hd;
+}
 function follow(p, force){
   const n = S.nav; if(!n || n.black) return;
-  if(!force && Date.now() - n.userPan < 10000) return;
-  if(!force && Date.now() - n.lastPan < 2500) return;
-  n.lastPan = Date.now();
-  const z = Math.max(map.getZoom(), 16), h = map.getSize().y;
-  const top = $('banner').offsetHeight, bot = $('navStats').offsetHeight + $('navBtns').offsetHeight;
-  const want = top + (h - top - bot) * 0.68;
-  const pt = map.project(p, z).subtract([0, want - h / 2]);
-  map.setView(map.unproject(pt, z), z, {animate:false});
+  if(!force && Date.now() - n.userPan < 10000) return; // 손으로 지도를 움직이면 10초 쉼
+  const h = map.getSize().y, top = $('banner').offsetHeight, bot = $('navStats').offsetHeight + $('navBtns').offsetHeight;
+  const want = top + (h - top - bot) * 0.74;
+  // 확대: 시속 22km 이상이면 넓게(16), 보통 17, 회전 100m 앞이면 가깝게(18). 타일이 자꾸 바뀌지 않게 4초에 한 번만 바꿈
+  const v = n.kmh || 0;
+  let z = v >= 22 ? 16 : 17;
+  if(!n.free && !n.off && n.dt != null && n.dt < 100 && v < 22) z = 18;
+  if(z !== n.camZ && (force || !n.camZT || Date.now() - n.camZT > 4000)){ n.camZ = z; n.camZT = Date.now(); }
+  z = n.camZ || 17;
+  // 방향: 멈춰 있을 땐(시속 3km 미만) 그대로 두고, 작은 흔들림(3도 미만)은 무시, 나머지는 부드럽게
+  let br = 0;
+  if(headUp()){
+    const hd = camHeading();
+    if(hd != null && (v > 3 || n.camB == null || force)){
+      const cur = n.camB == null ? hd : n.camB, d = angDiff(cur, hd);
+      n.camB = Math.abs(d) < 3 ? cur : (cur + d * (Math.abs(d) > 60 ? 1 : 0.6) + 360) % 360;
+    }
+    br = n.camB || 0;
+  }
+  if(CAN_ROT){ const mb = (360 - br) % 360; if(Math.abs(angDiff(map.getBearing(), mb)) > 0.5) map.setBearing(mb); }
+  // 화면 중심 = 내 위치에서 진행 방향 앞쪽으로 (want - 화면 가운데) 픽셀만큼
+  const mpp = 156543.03392 * Math.cos(rad(p[0])) / 2 ** z;
+  const c = offset({lat:p[0], lng:p[1]}, br, (want - h / 2) * mpp);
+  const cur = map.getCenter(), jump = force || z !== map.getZoom() || dist([cur.lat, cur.lng], [c.lat, c.lng]) / mpp > 250;
+  map.setView([c.lat, c.lng], z, jump ? {animate:false} : {animate:true, duration:0.8, easeLinearity:1});
 }
 
 function onFix(pos){
@@ -1984,8 +2033,8 @@ function onFix(pos){
   safety(p);
   paint();
   if(!n.black && !n.dash){
-    mk.me.setLatLng(p).addTo(map); setHeading(n.hd);
-    follow(p);
+    mk.me.setLatLng(p).addTo(map);
+    follow(p); setHeading(n.hd); // 지도 방향을 먼저 정해야 화살표가 맞음
   }
 }
 
