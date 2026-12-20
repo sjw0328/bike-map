@@ -797,31 +797,99 @@ async function searchPhoton(q, c){
   }).filter(x => x.name);
 }
 // Nominatim: 정확한 이름·주소에 강함 → 2순위로 섞음
-async function searchNominatim(q, w){
-  const b = map.getBounds();
-  const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ko&countrycodes=kr&viewbox='
-    + [b.getWest(), b.getNorth(), b.getEast(), b.getSouth()].join(',') + '&q=' + encodeURIComponent(q)
+// Nominatim: 지금 위치 주변 약 6km 안에서만 이름으로 찾음 → "CU", "다이소"처럼 흔한 이름도 가까운 곳이 나옴
+// (먼 곳은 Photon이 맡음)
+async function searchNominatim(q, w, c){
+  const dy = 0.055, dx = 0.07;
+  const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=20&accept-language=ko&countrycodes=kr&bounded=1&viewbox='
+    + [c.lng - dx, c.lat + dy, c.lng + dx, c.lat - dy].map(v => v.toFixed(4)).join(',') + '&q=' + encodeURIComponent(q)
     + (w === 'e' && S.mode === 'loop' ? '&polygon_geojson=1&polygon_threshold=0.00003' : '');
-  const r = await (await fetchT(url, {}, 8000)).json();
+  const r = await (await fetchT(url, {}, 8000)).json(), here = [c.lat, c.lng];
   return r.map(x => ({lat:+x.lat, lng:+x.lon, name:x.name || x.display_name.split(',')[0], kind:kindOf(x.category, x.type),
-    addr:x.display_name.split(',').slice(1, 4).reverse().map(s => s.trim()).join(' '), geo:x.geojson, cls:(x.category || '') + '=' + (x.type || '')}));
+    addr:x.display_name.split(',').slice(1, 4).reverse().map(s => s.trim()).join(' '), geo:x.geojson, cls:(x.category || '') + '=' + (x.type || '')}))
+    .sort((p, q2) => dist(here, [p.lat, p.lng]) - dist(here, [q2.lat, q2.lng]));
+}
+// "약국", "치과"처럼 종류만 치면 지금 보는 지역 안에서 그 종류를 찾음 (태그는 최대 2개: Nominatim 1초 1회 규칙)
+const CATS = [
+  [/^(학원|어학원|보습학원|입시학원)$/, ['amenity=prep_school', 'amenity=language_school']], [/^(안경|안경점|안경원)$/, ['shop=optician']],
+  [/^치과$/, ['amenity=dentist']], [/^(병원|의원)$/, ['amenity=clinic', 'amenity=hospital']], [/^약국$/, ['amenity=pharmacy']],
+  [/^편의점$/, ['shop=convenience']], [/^(카페|커피|커피숍)$/, ['amenity=cafe']], [/^은행$/, ['amenity=bank']], [/^atm$/i, ['amenity=atm']],
+  [/^주유소$/, ['amenity=fuel']], [/^(화장실|공중화장실)$/, ['amenity=toilets']], [/^주차장$/, ['amenity=parking']],
+  [/^(자전거\s*대여소?|공공자전거|따릉이|피프틴|타슈)$/, ['amenity=bicycle_rental']], [/^(자전거\s*(가게|수리|샵|매장|점)?)$/, ['shop=bicycle']],
+  [/^(자전거\s*)?(거치대|보관소)$/, ['amenity=bicycle_parking']], [/^(마트|슈퍼|슈퍼마켓)$/, ['shop=supermarket']],
+  [/^(음식점|식당|맛집|밥집)$/, ['amenity=restaurant']], [/^(패스트푸드|햄버거)$/, ['amenity=fast_food']], [/^공원$/, ['leisure=park']],
+  [/^도서관$/, ['amenity=library']], [/^우체국$/, ['amenity=post_office']], [/^(경찰서|파출소|지구대)$/, ['amenity=police']],
+  [/^동물병원$/, ['amenity=veterinary']], [/^(헬스장|헬스|피트니스|체육관)$/, ['leisure=fitness_centre', 'leisure=sports_centre']],
+  [/^(미용실|헤어샵)$/, ['shop=hairdresser']], [/^(빵집|베이커리|제과점)$/, ['shop=bakery']], [/^서점$/, ['shop=books']],
+  [/^꽃집$/, ['shop=florist']], [/^(세탁소|빨래방)$/, ['shop=dry_cleaning', 'shop=laundry']], [/^노래방$/, ['amenity=karaoke_box']],
+  [/^(pc방|피시방)$/i, ['amenity=internet_cafe']], [/^(학교|초등학교|중학교|고등학교)$/, ['amenity=school']], [/^유치원$/, ['amenity=kindergarten']],
+  [/^(물|음수대|식수대)$/, ['amenity=drinking_water']], [/^(편의시설|쉼터)$/, ['amenity=shelter']]
+];
+async function searchCategory(tags, c){
+  // 지금 화면 범위, 너무 좁으면 중심에서 사방 3km 정도로 넓힘
+  const b = map.getBounds(), dy = 0.03, dx = 0.038;
+  const vb = [Math.min(b.getWest(), c.lng - dx), Math.max(b.getNorth(), c.lat + dy), Math.max(b.getEast(), c.lng + dx), Math.min(b.getSouth(), c.lat - dy)].join(',');
+  const out = [];
+  for(let k = 0; k < tags.length; k++){
+    if(k) await wait(1100);
+    const [key, val] = tags[k].split('=');
+    try{
+      const r = await (await fetchT(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=40&accept-language=ko&bounded=1&viewbox=${vb}&q=${encodeURIComponent('[' + tags[k] + ']')}`, {}, 8000)).json();
+      r.forEach(x => out.push({lat:+x.lat, lng:+x.lon, name:x.name || kindOf(key, val), kind:kindOf(key, val), addr:x.display_name.split(',').slice(1, 4).reverse().map(s => s.trim()).join(' '), cls:tags[k]}));
+    }catch(e){}
+  }
+  const here = [c.lat, c.lng];
+  return out.sort((p, q) => dist(here, [p.lat, p.lng]) - dist(here, [q.lat, q.lng]));
 }
 async function search(q, w, pickFirst){
   const id = ++qId;
   const c = map.getCenter(), box = $('results');
-  const [a, b] = await Promise.allSettled([searchPhoton(q, c), searchNominatim(q, w)]);
+  const qq = q.replace(/\s+/g, ' ').trim();
+  let cat = CATS.find(x => x[0].test(qq)), head = '';
+  // "수학학원", "일산 치과"처럼 앞에 말이 붙은 종류 검색: 종류로 찾고 이름에 앞말이 든 곳을 먼저
+  if(!cat) for(let i = 1; i < qq.length - 1 && !cat; i++){
+    const tail = qq.slice(i).trim(), m = CATS.find(x => x[0].test(tail));
+    if(m && tail.length >= 2){ cat = m; head = qq.slice(0, i).replace(/\s+/g, ''); }
+  }
+  let [a, b] = await Promise.allSettled([searchPhoton(q, c), searchNominatim(q, w, c)]);
   if(id !== qId) return;
-  if(a.status === 'rejected' && b.status === 'rejected'){ toast('검색에 실패했어요. 인터넷 연결을 확인하세요'); return; }
-  // 합치기: 같은 이름이 150m 안에 또 있으면 하나만
+  // "다비치안경 일산"처럼 지역 이름을 붙여서 못 찾으면 첫 단어만으로 근처를 다시 찾음
+  const words = q.trim().split(/\s+/);
+  if(words.length > 1 && !(a.value || []).length && !(b.value || []).length){
+    a = (await Promise.allSettled([searchPhoton(words[0], c)]))[0];
+    if(id !== qId) return;
+  }
+  let catR = [];
+  if(cat){
+    $('results').innerHTML = '<button disabled><small>근처에서 찾는 중</small></button>'; $('results').classList.add('on');
+    catR = await searchCategory(cat[1], c); if(id !== qId) return;
+    // 이름에 앞말이 든 곳이 없으면: "일산 치과"처럼 띄어 쓴 건 지역 이름으로 보고 근처 전부, "다비치안경"처럼 붙여 쓴 건 상호라서 엉뚱한 곳을 안 보여 줌
+    if(head){ const f = catR.filter(x => x.name.replace(/\s+/g, '').includes(head)); catR = f.length ? f : (/\s/.test(qq) ? catR : []); }
+  }
+  // 가까운 곳(5km 안)을 먼저, 먼 곳은 뒤로 (각 묶음 안에서는 원래 순서 유지)
+  // 순서: ① 이름이 똑같은 곳(정류장·도로 제외, 가까운 순) ② 이름 같은 정류장·도로 ③ 5km 안 ④ 그 밖 (③④는 원래 순서 유지)
+  const c0 = [c.lat, c.lng], key = s => s.replace(/\s+/g, '').toLowerCase(), qk = key(qq);
+  const tier = x => {
+    const d = dist(c0, [x.lat, x.lng]), same = key(x.name) === qk || (x.kind === '역' && key(x.name) + '역' === qk);
+    if(same && d < 30000) return /정류장|도로|역 출입구/.test(x.kind) ? 1 : 0; // 30km 넘는 같은 이름은 자전거로 갈 곳이 아님
+    return d < 5000 ? 2 : 3;
+  };
+  const nearFirst = list => list.map((x, i) => ({x, i, t:tier(x), d:dist(c0, [x.lat, x.lng])}))
+    .sort((p, q2) => p.t - q2.t || (p.t < 2 ? p.d - q2.d : p.i - q2.i)).map(o => o.x);
+  if(a.status === 'rejected' && b.status === 'rejected' && !catR.length){ toast('검색에 실패했어요. 인터넷 연결을 확인하세요'); return; }
+  // 합치기: 같은 이름이 150m 안에 또 있으면 하나만 (종류 검색 결과를 맨 앞에)
   const r = [];
-  [].concat(a.value || [], b.value || []).forEach(x => {
+  nearFirst([].concat(catR, b.value || [], a.value || [])).forEach(x => {
     const dup = r.find(y => y.name === x.name && dist([y.lat, y.lng], [x.lat, x.lng]) < 150);
     if(dup){ if(x.geo && !dup.geo) dup.geo = x.geo; return; }
     r.push(x);
   });
-  r.splice(10);
+  r.splice(cat ? 15 : 10);
   const here = [c.lat, c.lng];
-  box.innerHTML = r.length ? r.map((x, i) => {
+  // 종류 검색인데 근처 지도 데이터에 없으면 먼저 알려 줌 (아래 결과는 먼 곳이거나 이름만 비슷한 곳)
+  const none = cat && !catR.length && !r.some(x => dist(here, [x.lat, x.lng]) < 5000)
+    ? '<button disabled><small>이 근처 지도 데이터엔 없어요. 지도를 눌러 바로 정할 수 있어요</small></button>' : '';
+  box.innerHTML = r.length ? none + r.map((x, i) => {
     const sub = [x.kind, x.addr, fmtDist(dist(here, [x.lat, x.lng]))].filter(Boolean).join(' · ');
     return `<button data-i="${i}"><b>${esc(x.name)}</b><small>${esc(sub)}</small></button>`;
   }).join('') : '<button disabled><small>검색 결과가 없어요. 다른 이름으로 찾거나 지도를 눌러 바로 정할 수 있어요</small></button>';
