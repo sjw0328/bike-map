@@ -19,8 +19,8 @@ android {
         applicationId = "io.github.sjw0328.bikemap"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
     val ks = System.getenv("BIKE_KEYSTORE")
     signingConfigs {
